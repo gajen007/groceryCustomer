@@ -1,5 +1,5 @@
 import { login } from "@/app/redux/auth";
-import { ApiEndPoint, validateEmail } from "@/globals";
+import { validateEmail, ApiEndPoint } from "@/globals";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
@@ -85,8 +85,8 @@ const styles = StyleSheet.create({
 });
 
 export default function Page() {
-  const [userName, setUsername] = useState<string>("customer@gmail.com");
-  const [passWord, setPassword] = useState<string>("customer123");
+  const [userName, setUsername] = useState<string>("");
+  const [passWord, setPassword] = useState<string>("");
   const dispatch = useDispatch();
   const router = useRouter();
   const [clickable,setClickable] = useState<boolean>(true);

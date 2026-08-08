@@ -1,5 +1,5 @@
 import { IconProp } from "@fortawesome/fontawesome-svg-core";
-import { faCar, faCheck, faClock, faHouse, faPersonRunning, faSadCry, faSmile, faStar, faThumbsUp, faTimes } from "@fortawesome/free-solid-svg-icons";
+import { faCar, faCheck, faClock, faHouse, faSadCry, faSmile, faStar, faThumbsUp, faTimes, faPersonRunning } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -50,8 +50,6 @@ interface OrderRowProps {
   totalValue: string;
   itemsCount: string;
   arrivedAt: string;
-  serveType:string;
-  serveTime:string;
   status: string;
 }
 
@@ -61,8 +59,6 @@ export default function OrderRow({
   totalValue,
   itemsCount,
   arrivedAt,
-  serveType,
-  serveTime,
   status
 }: OrderRowProps) {
 
@@ -77,11 +73,7 @@ export default function OrderRow({
       <View style={styles.orderedDateStyle}><Text style={styles.cellText}>{orderedDate}</Text></View>
       <View style={styles.totalValueStyle}><Text style={styles.cellText}>{totalValue}</Text></View>
       <View style={styles.itemsCountStyle}><Text style={styles.cellText}>{itemsCount}</Text></View>
-      {
-        serveType==="pickUp"?
-        <View style={styles.arrivedAtStyle}><Text style={styles.cellText}>{arrivedAt}</Text></View>:
-        <View style={styles.arrivedAtStyle}><Text style={styles.cellText}>{serveTime}</Text></View>
-      }
+      <View style={styles.arrivedAtStyle}><Text style={styles.cellText}>{arrivedAt}</Text></View>
       <View style={styles.statusStyle}><Text style={styles.cellText}>
             <FontAwesomeIcon
               icon={

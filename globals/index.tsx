@@ -3,8 +3,6 @@ import { Dimensions } from 'react-native';
 //export const ApiEndPoint = 'https://kinkiniminkini.com/groceryStore/';
 export const ApiEndPoint = 'http://localhost:3000/groceryStore/';
 
-export const socketApiEndPoint = 'http://localhost:3000/';
-
 //export const ImageBaseURL = 'https://kinkiniminkini.com/groceryStore/';
 export const ImageBaseURL = 'http://localhost:3000/';
 

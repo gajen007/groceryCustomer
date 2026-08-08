@@ -4,11 +4,10 @@ import axios from "axios";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  View,
+  View
 } from "react-native";
 import OrderedProduct from './OrderedProduct';
 
@@ -40,16 +39,6 @@ const styles = StyleSheet.create({
   },
   circleText:{
     fontSize:10,
-  },
-  chatLink:{
-    backgroundColor:'#466E2C',
-    padding:10,
-    borderRadius:5,
-    margin:10,
-  },
-  chatText:{
-    color:'#f3e308ff',
-    fontWeight:'bold',
   }
 });
 
@@ -65,7 +54,7 @@ export default function DetailedCart() {
   const [deliveredAt,setDeliveredAt] = useState<string>("N/A");
   const [orderStatus,setOrderStatus] = useState<string>("");
   const [stagesOfPickup] = useState<stage[]>([{key:1,status:'New'},{key:2,status:'Accepted'},{key:3,status:'Ready'},{key:4,status:'Picked'}]);
-  const [stagesOfDelivery] = useState<stage[]>([{key:1,status:'New'},{key:2,status:'Accepted'},{key:3,status:'Await'},{key:4,status:'Assigned'},{key:5,status:'Dispatched'},{key:6,status:'Delivered'}]);
+  const [stagesOfDelivery] = useState<stage[]>([{key:1,status:'New'},{key:2,status:'Accepted'},{key:3,status:'Assigned'},{key:4,status:'Dispatched'},{key:5,status:'Delivered'}]);
 
   const getSingleOrder = async (orderID:string) => {
     try {
@@ -152,21 +141,12 @@ useEffect(() => {
     </View>
     {
       serveType==="delivery"?
-      <View>
       <View style={{marginTop:5,flexDirection:'row'}}>
         {
           Array.isArray(stagesOfDelivery)&&stagesOfDelivery.map((s:stage)=>{
             return <View key={s.key} style={[styles.circleStyle,{backgroundColor:fillCircle(s.key, orderStatus)}]}><Text style={[styles.circleText,{color:circleText(s.key, orderStatus)}]}>{s.status}</Text></View>
           })
         }
-      </View>
-      <View style={{marginTop:5,flexDirection:'row'}}>
-                {
-                    orderStatus==="New"||orderStatus==="Accepted"||orderStatus==="Await"||orderStatus==="Assigned"?
-                    <Pressable onPress={()=>router.push({pathname:"/pages/Chat/SingleChatScreen",params:{orderID, opponentType: "merchant"}})} style={styles.chatLink}><Text style={styles.chatText}>Chat with Merchant</Text></Pressable>:
-                        orderStatus==="Dispatched"?<Pressable onPress={()=>router.push({pathname:"/pages/Chat/SingleChatScreen",params:{orderID, opponentType: "driver"} })} style={styles.chatLink}><Text style={styles.chatText}>Chat with Driver</Text></Pressable>:null
-                }
-      </View>
       </View>:
       <View style={{marginTop:5,flexDirection:'row'}}>
         {

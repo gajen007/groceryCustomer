@@ -21,8 +21,6 @@ interface orderRow {
   orderedDate: string;
   totalValue: string;
   arrivedAt: string;
-  serveType:string;
-  serveTime:string;
   status:string;
 }
 
@@ -131,8 +129,6 @@ useEffect(() => {
       totalValue={order.totalValue}
       itemsCount={order.itemsCount}
       arrivedAt={order.arrivedAt}
-      serveType={order.serveType}
-      serveTime={order.serveTime}
       status={order.status}
     />
   );
