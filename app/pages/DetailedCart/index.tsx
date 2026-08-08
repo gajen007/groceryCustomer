@@ -1,13 +1,12 @@
-import ScrollableCard from "@/app/components/ScrollableCard";
-import { ApiEndPoint } from "@/app/globals/ApiEndPoint";
+import { selectUserEmail, selectUserName } from "@/app/redux/auth";
 import { flushCart, getCartData, removeFromCart } from "@/app/redux/cartSlice";
+import ScrollableCard from "@/components/ScrollableCard";
+import { ApiEndPoint, CartItem } from "@/globals";
 import { IconProp } from "@fortawesome/fontawesome-svg-core";
 import { faShoppingCart } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
-import DateTimePicker, {
-  DateTimePickerEvent,
-} from "@react-native-community/datetimepicker";
-import { StackActions, useNavigation } from "@react-navigation/native";
+import DateTimePicker, { DateTimePickerEvent, } from "@react-native-community/datetimepicker";
+import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   Alert,
@@ -21,7 +20,7 @@ import {
   View,
 } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
-import CartItem from "./CartItem";
+import CartItemComponent from "./CartItemComponent";
 
 const styles = StyleSheet.create({
   column: {
@@ -31,7 +30,6 @@ const styles = StyleSheet.create({
     flexDirection: "column-reverse",
   },
   footer: {
-    display: "flex",
     flexDirection: "row",
     marginBottom: 50,
   },
@@ -42,11 +40,9 @@ const styles = StyleSheet.create({
     padding: 2,
   },
   cartItemsContainer: {
-    display: "flex",
     flexDirection: "column",
   },
   checkoutButton: {
-    display: "flex",
     flexDirection: "column",
     borderColor: "#466E2C",
     borderWidth: 1,
@@ -143,26 +139,53 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     color: "#466E2C",
   },
+  loadingButton:{
+    borderColor: "#4a5881",
+    borderWidth: 1,
+    backgroundColor: "#4a5881",
+    padding: 10,
+    borderRadius: 5,
+    alignItems: "center",
+    marginLeft: 10,
+    marginRight: 10,
+    marginBottom: 10,
+  },
+  loadingButtonText: {
+    color: "rgb(102, 243, 8)",
+    fontSize: 20,
+    fontWeight: "bold",
+  },
+  modeButtonContainer:{
+    flexDirection:'row',
+    marginVertical: 7,
+    marginLeft: 5,
+    marginRight: 10,
+  },
+  modeButton:{
+    margin:5,
+    padding:7,
+    borderRadius: 2.5,
+  },
+  modeText:{
+    fontSize: 15,
+  },
 });
 
 export default function DetailedCart() {
   const dispatch = useDispatch();
-  const navigation = useNavigation();
   const cartData = useSelector(getCartData);
   const [totalValue, setTotalValue] = useState<number>(0.0);
   const [orderSubmission, setOrderSubmission] = useState(false);
-  const [customerName, setCustomerName] = useState<string>("");
+  const customerName = useSelector(selectUserName)?? "";
   const [customerPhone, setCustomerPhone] = useState<string>("");
   const [customerAddress, setCustomerAddress] = useState<string>("");
-  const [customerEmail, setCustomerEmail] = useState<string>("");
-  const [serveType] = useState<string>("pickUp");
-
-  //const [serveTime,setServeTime] = useState<string>("");
+  const customerEmail = useSelector(selectUserEmail)?? "";
+  const [serveType,setServeType] = useState<string>("pickUp");
   const [chosenDate, setDate] = useState(new Date());
   const [show, setShow] = useState(false);
+  const [clickable,setClickable] = useState<boolean>(true);
 
   const onDateChange = (event: DateTimePickerEvent, selectedDate?: Date) => {
-    // On Android, the picker closes itself. On iOS, it stays open.
     setShow(Platform.OS === "ios");
     if (Platform.OS === "android") {
       setShow(false);
@@ -173,31 +196,19 @@ export default function DetailedCart() {
   };
 
   const handleShowPicker = () => {
-    // 2. Dismiss keyboard before showing picker
     Keyboard.dismiss();
-    // A small delay ensures the keyboard is fully tucked away
-    // before the native UI tries to launch the picker
     setTimeout(() => {
       setShow(true);
     }, 100);
   };
 
-  interface Item {
-    itemID: number;
-    itemName: string;
-    itemImage: string;
-    itemValue: number;
-    itemCount: number;
-  }
-
-  const calculateTotal = () => {
-    let t = 0.0;
-    const cData = [...cartData];
-    cData.map((item: Item) => {
-      t += item.itemValue * item.itemCount;
-    });
-    setTotalValue(Math.round(t * 100) / 100);
-  };
+const calculateTotal = (data = cartData) => {
+  if (!data) return;
+  const t = data.reduce((sum: number, item: CartItem) => {
+    return sum + item.itemValue * item.itemCount;
+  }, 0);
+  setTotalValue(Math.round(t * 100) / 100);
+};
 
   const proceedThisItemRemoval = (itemID: number) => {
     Alert.alert(
@@ -214,7 +225,6 @@ export default function DetailedCart() {
           style: "destructive", // On iOS, this makes the text red
           onPress: () => {
             dispatch(removeFromCart(itemID));
-            calculateTotal();
           },
         },
       ],
@@ -222,48 +232,45 @@ export default function DetailedCart() {
     );
   };
 
-  const sendOrder = () => {
-    const fd = new FormData();
-    fd.append("customerName", customerName);
-    fd.append("customerPhone", customerPhone);
-    fd.append("customerAddress", customerAddress);
-    fd.append("customerEmail", customerEmail);
-    fd.append("encodedData", JSON.stringify(cartData));
-    fd.append("serveType", serveType);
-    fd.append("serveTime", chosenDate.toString());
-
-    fetch(ApiEndPoint + "order/submitOrder", {
+  const sendOrder = async () => {
+    if (!cartData?.length) return;
+    if (customerPhone!=="") {
+      if (serveType==="delivery"&&customerAddress==="") {
+        Alert.alert("Address is required for Delivery!");
+        console.log("Address is required for Delivery!");
+      }
+      else{
+        setClickable(false);
+      const response = await fetch(ApiEndPoint+"submitOrder", {
       method: "POST",
-      body: fd,
-      mode: "cors",
-      cache: "no-cache",
-    })
-      .then((response) => {
-        if (response.status === 200) {
-          return response.json();
-        } else {
-          Alert.alert("Backend Error..!");
-        }
-      })
-      .then((data) => {
-        alert(data.message);
-        if (data.result) {
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        customerName:customerName,
+        customerPhone:customerPhone,
+        customerAddress:customerAddress,
+        customerEmail:customerEmail,
+        encodedData:JSON.stringify(cartData),
+        serveType:serveType,
+        serveTime:chosenDate.toString()
+      }),
+    });
+    const result = await response.json();
+    console.log(result);
+    Alert.alert(result.message);
+    if (result.result) {
           dispatch(flushCart());
-          navigation.dispatch(StackActions.push("index"));
-        }
-      })
-      .catch((e: unknown) => {
-        if (e instanceof Error) {
-          console.error(e.message);
-        } else {
-          console.error("An unknown error occurred:", e);
-        }
-        Alert.alert("CORS Error");
-      });
-  };
-
-  const dummy = () => {
-    Alert.alert("Irrelevant Close Button!");
+          router.push("/")
+    } else {
+      Alert.alert("Unable to send this Order!");
+      console.log(result.error);
+    }
+      }
+    }
+    else{
+      Alert.alert("Phone Number is required!");
+    }
   };
 
   useEffect(() => {
@@ -278,13 +285,13 @@ export default function DetailedCart() {
         cardTitleColor="#f3e308ff"
         headerTextFontSize={20}
         marginTop={90}
-        closeCard={() => dummy()}
+        closeCard={()=>router.push("/")}
       >
         {Array.isArray(cartData) &&
-          cartData.map((item: Item) => {
+          cartData.map((item: CartItem) => {
             return (
-              <CartItem
-                key={item.itemID}
+              <CartItemComponent
+                key={item.itemID.toString()}
                 itemID={item.itemID}
                 passingCartItemID={() => proceedThisItemRemoval(item.itemID)}
                 itemImage={item.itemImage}
@@ -300,7 +307,7 @@ export default function DetailedCart() {
       </View>
 
       <View>
-        {cartData.length > 0 && !orderSubmission ? (
+        {cartData?.length > 0 && !orderSubmission ? (
           <View style={styles.column}>
             <Pressable
               onPress={() => setOrderSubmission(true)}
@@ -321,13 +328,7 @@ export default function DetailedCart() {
       {orderSubmission ? (
         <View style={styles.column}>
           <View style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>Your Name</Text>
-            <TextInput
-              style={styles.inputStyle}
-              onChangeText={(text) => setCustomerName(text)}
-              placeholder="Your Name"
-              placeholderTextColor="#7A7877"
-            />
+            <Text style={styles.inputLabel}>For :{customerName}</Text>
           </View>
 
           <View style={styles.inputContainer}>
@@ -340,26 +341,32 @@ export default function DetailedCart() {
             />
           </View>
 
+
+
+          <View style={styles.inputContainer}>
+            <Text style={styles.inputLabel}>Email:{customerEmail}</Text>
+          </View>
+          <View style={styles.modeButtonContainer}>
+            <Text style={styles.inputLabel}>Mode</Text>
+          <Pressable style={[styles.modeButton, { backgroundColor: serveType === "delivery" ? '#466E2C' : '#4a5881' }]} disabled={serveType==="pickUp"} onPress={()=>setServeType("pickUp")}>
+            <Text style={[styles.modeText,{color: serveType === "pickUp" ? '#f3e308ff' : '#ffffff'}]}>PickUp</Text>
+          </Pressable>
+          <Pressable style={[styles.modeButton, { backgroundColor: serveType === "pickUp" ? '#466E2C' : '#4a5881' }]} disabled={serveType==="delivery"} onPress={()=>setServeType("delivery")}>
+            <Text style={[styles.modeText,{color: serveType === "delivery" ? '#f3e308ff' : '#ffffff'}]}>Delivery</Text>
+          </Pressable>
+          </View>
+{
+  serveType==="delivery"&&
           <View style={styles.inputContainer}>
             <Text style={styles.inputLabel}>Address</Text>
             <TextInput
               style={styles.inputStyle}
               onChangeText={(text) => setCustomerAddress(text)}
-              placeholder="Address (if Delivery)"
+              placeholder="Address for Delivery"
               placeholderTextColor="#7A7877"
             />
           </View>
-
-          <View style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>Email</Text>
-            <TextInput
-              style={styles.inputStyle}
-              onChangeText={(text) => setCustomerEmail(text)}
-              placeholder="Email"
-              placeholderTextColor="#7A7877"
-            />
-          </View>
-
+}
           <View style={styles.inputTimeContainer}>
             <Text style={styles.inputLabel}>
               Select Pickup-Time{" "}
@@ -380,25 +387,31 @@ export default function DetailedCart() {
                 mode="time" // This makes it a Time picker instead of Date
                 is24Hour={true}
                 display={Platform.OS === "ios" ? "spinner" : "default"}
-                onChange={() => onDateChange}
+                onChange={onDateChange}
               />
             )}
           </View>
 
           <View style={styles.footer}>
-            <Pressable
-              style={styles.sendOrderButton}
-              onPress={() => sendOrder()}
-            >
-              <Text style={styles.sendOrderButtonText}>Send Order</Text>
-            </Pressable>
+            
+        <Pressable disabled={!clickable} onPress={sendOrder} style={clickable?styles.sendOrderButton:styles.loadingButton}>
+          <Text style={clickable?styles.sendOrderButtonText:styles.loadingButtonText}>
+            {
+              clickable?"Send Order":"Loading..."
+            }
+          </Text>
+        </Pressable>
 
-            <Pressable
-              style={styles.editCardButton}
-              onPress={() => setOrderSubmission(false)}
-            >
-              <Text style={styles.editCardButtonText}>Edit Cart</Text>
-            </Pressable>
+        <Pressable disabled={!clickable} onPress={() => setOrderSubmission(false)} style={clickable?styles.editCardButton:styles.loadingButton}>
+          <Text style={clickable?styles.editCardButtonText:styles.loadingButtonText}>
+            {
+              clickable?"Edit Cart":"Loading..."
+            }
+          </Text>
+        </Pressable>
+
+
+
           </View>
         </View>
       ) : null}

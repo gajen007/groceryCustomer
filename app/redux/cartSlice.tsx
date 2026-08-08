@@ -1,19 +1,13 @@
+import { CartItem } from '@/globals';
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 
-interface CartItem {
-  itemID: number;
-  itemCount: number;
-  itemName:string;
-  itemValue:number;
-  itemImage:string;
-}
 
 interface CartState {
   value: CartItem[];
 }
 
 const initialState: CartState = {
-  value: [],
+  value: [] as CartItem[],
 };
 
 export const cartSlice = createSlice({
@@ -24,7 +18,8 @@ export const cartSlice = createSlice({
       const newItem = action.payload;
       const existingItemIndex = state.value.findIndex((item: CartItem) => item.itemID === newItem.itemID);
       if (existingItemIndex !== -1) {
-        state.value[existingItemIndex].itemCount += newItem.itemCount;
+        state.value[existingItemIndex].itemCount = (state.value[existingItemIndex].itemCount ?? 0) + (newItem.itemCount ?? 0);
+
       } else {
         state.value.push(newItem);
       }

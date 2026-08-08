@@ -1,5 +1,5 @@
-import { ApiEndPoint } from "@/app/globals/ApiEndPoint";
-import { StackActions, useNavigation } from "@react-navigation/native";
+import { validateEmail, ApiEndPoint } from "@/globals";
+import { router } from "expo-router";
 import { useState } from "react";
 import {
   Alert,
@@ -9,10 +9,9 @@ import {
   TextInput,
   View,
 } from "react-native";
-
 const styles = StyleSheet.create({
   container: {
-    display: "flex",
+    
     flexDirection: "column",
     marginTop: 90,
     marginLeft: 5,
@@ -71,50 +70,66 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: "bold",
   },
+  loadingButton:{
+    borderColor: "#4a5881",
+    borderWidth: 1,
+    backgroundColor: "#4a5881",
+    padding: 10,
+    borderRadius: 5,
+    alignItems: "center",
+    marginLeft: 10,
+    marginRight: 10,
+    marginBottom: 10,
+  },
+  loadingButtonText: {
+    color: "rgb(102, 243, 8)",
+    fontSize: 20,
+    fontWeight: "bold",
+  },
+  loginButtonText: {
+    color: "#f3e308ff",
+    fontSize: 20,
+    fontWeight: "bold",
+  },
 });
 
 export default function Page() {
-  const navigation = useNavigation();
   const [nme, setName] = useState<string>("");
   const [em, setEmail] = useState<string>("");
   const [confirmEm, setConfirmEmail] = useState<string>("");
   const [pw, setPassword] = useState<string>("");
   const [confirmPw, setConfirmPassword] = useState<string>("");
+  const [clickable,setClickable] = useState<boolean>(true);
 
-  const signUp = () => {
+  const signUp = async() => {
+    if (nme!==""&&em!==""&&confirmEm!==""&&pw!==""&&confirmPw!=="") {
     if (em === confirmEm && pw === confirmPw) {
-      const fd = new FormData();
-      fd.append("userName", nme);
-      fd.append("passWord", pw);
-      fd.append("emailForSignUp", em);
-      fetch(ApiEndPoint + "general/signup", {
-        method: "POST",
-        body: fd,
-        mode: "cors" /*No Header required since it is FormData; But Postman required "Content-Type:application/json" header with the Body "x-www-form-urlencoded" */,
-        cache: "no-cache",
-      })
-        .then((response) => {
-          if (response.status === 200) {
-            return response.json();
-          } else {
-            Alert.alert("Backend Error..!");
-          }
-        })
-        .then((data) => {
-          alert(data.message);
-          if (data.result) {
-            navigation.dispatch(StackActions.push("Login"));
-          }
-        })
-        .catch((e: unknown) => {
-          if (e instanceof Error) {
-            console.error(e.message);
-          } else {
-            console.error("An unknown error occurred:", e);
-          }
-          Alert.alert("CORS Error");
-        });
+      if (validateEmail(em)) {
+            setClickable(false);
+              const response = await fetch(ApiEndPoint+"customersignup", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        name: nme,
+        email: em,
+        pwd: pw,
+      }),
+    });
+    const data = await response.json();
+    if (data.result) {
+      Alert.alert("Signed Up! Now Login!");
+      router.push("/pages/Login")
     } else {
+      Alert.alert("Unable to Register!");
+    }
+      }
+      else{
+        Alert.alert("Not a valid Email!");
+      }
+    }
+    else {
       if (em !== confirmEm) {
         Alert.alert("Email isn't correctly re-typed!");
       } else if (pw !== confirmPw) {
@@ -122,6 +137,10 @@ export default function Page() {
       } else {
         Alert.alert("Both Email & Password are not correctly re-typed!");
       }
+    }
+    }
+    else{
+        Alert.alert("One (or more) Field(s) is/are Empty!");
     }
   };
 
@@ -183,8 +202,12 @@ export default function Page() {
         />
       </View>
       <View style={styles.column}>
-        <Pressable onPress={() => signUp()} style={styles.signupButton}>
-          <Text style={styles.signupButtonText}>SignUp</Text>
+        <Pressable disabled={!clickable} onPress={signUp} style={clickable?styles.signupButton:styles.loadingButton}>
+          <Text style={clickable?styles.signupButtonText:styles.loadingButtonText}>
+            {
+              clickable?"SignUp":"Loading..."
+            }
+          </Text>
         </Pressable>
       </View>
     </View>
