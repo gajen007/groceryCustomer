@@ -1,10 +1,7 @@
-import { IconProp } from "@fortawesome/fontawesome-svg-core";
-import { faClose } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { FlexStyle, Pressable, StyleSheet, Text, View } from "react-native";
 
 interface cardProps {
-  cardTitle: string|undefined;
+  cardTitle: string;
   themeColor: string;
   cardTitleColor: string;
   headerTextFontSize: number;
@@ -31,11 +28,12 @@ export default function Card({
       margin: 5,
     },
     headerStyle: {
+      display: "flex",
       flexDirection: "row",
       justifyContent: "space-between",
-      height: headerTextFontSize * 1.75,
+      height: headerTextFontSize * 1.5,
       backgroundColor: themeColor,
-      padding: 7,
+      padding: 2,
     },
     headerTextStyle: {
       fontSize: headerTextFontSize,
@@ -44,11 +42,11 @@ export default function Card({
     closeButtonStyle: {
       borderColor: "#F54927",
       backgroundColor: "#F54927",
-      borderRadius: 25,
-      paddingTop: 7,
-      paddingBottom: 7,
-      paddingLeft: 7,
-      paddingRight: 7,
+      borderRadius: 15,
+      paddingTop: 0,
+      paddingBottom: 3,
+      paddingLeft: 3,
+      paddingRight: 3,
     },
     closeButtonTextStyle: {
       color: "#f3e308ff",
@@ -58,6 +56,7 @@ export default function Card({
       paddingTop: 5,
       paddingLeft: 5,
       paddingRight: 5,
+      display: "flex",
       flexDirection: contentFlexStyle,
     },
   });
@@ -70,12 +69,8 @@ export default function Card({
     <View style={styles.cardStyle}>
       <View style={styles.headerStyle}>
         <Text style={styles.headerTextStyle}>{cardTitle}</Text>
-        <Pressable onPress={close} style={styles.closeButtonStyle}>
-          <FontAwesomeIcon
-                    icon={faClose as IconProp}
-                    size={20}
-                    color="#f3e308ff"
-                  />
+        <Pressable onPress={() => close()} style={styles.closeButtonStyle}>
+          <Text style={styles.closeButtonTextStyle}>X</Text>
         </Pressable>
       </View>
       <View style={styles.bodyStyle}>
@@ -85,8 +80,3 @@ export default function Card({
     </View>
   );
 }
-
-
-
-
-                  

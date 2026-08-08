@@ -1,4 +1,3 @@
-import { ImageBaseURL } from "@/app/globals/ImageBaseURL";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Dimensions,
@@ -56,10 +55,12 @@ const styles = StyleSheet.create({
 });
 
 interface Category {
-  categoryID: string;
-  categoryName: string;
-  imageURL: string;
-  description: string;
+  id:string;
+  name:string;
+  image:{
+    sourceUrl:string;
+  };
+  description:string;
 }
 
 export default function SlideShow ({categories,onCategoryPress}: {
@@ -84,14 +85,14 @@ useEffect(() => {
 
   const renderItem = ({ item }: { item: Category }) => (
     <Pressable
-      onPress={() => onCategoryPress(item.categoryID)}
+      onPress={() => onCategoryPress(item.name)}
       style={styles.card}
     >
       <Image
-        source={{ uri: `${ImageBaseURL}${item.imageURL}` }}
+        source={{ uri: `${item.image.sourceUrl}` }}
         style={styles.img}
       />
-      <Text style={styles.label}>{item.categoryName}</Text>
+      <Text style={styles.label}>{item.name}</Text>
     </Pressable>
   );
 
@@ -101,7 +102,7 @@ useEffect(() => {
         ref={flatListRef}
         data={categories}
         renderItem={renderItem}
-        keyExtractor={(item, index) => `${item.categoryID}-${index}`}
+        keyExtractor={(item, index) => `${item.id}-${index}`}
         horizontal
         showsHorizontalScrollIndicator={false}
         snapToInterval={ITEM_WIDTH + 10} // card width + margin

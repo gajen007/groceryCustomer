@@ -1,12 +1,15 @@
 import ScrollableCard from "@/app/components/ScrollableCard";
 import { ApiEndPoint } from "@/app/globals/ApiEndPoint";
-import { selectUserEmail, selectUserName } from "@/app/redux/auth";
-import { CartItem, flushCart, getCartData, removeFromCart } from "@/app/redux/cartSlice";
+import { convertPrice } from '@/app/globals/convertPrice';
+import { resetCart, selectCartCount, selectUserEmail, selectUserName, setCartCount } from "@/app/redux/auth";
 import { IconProp } from "@fortawesome/fontawesome-svg-core";
 import { faShoppingCart } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
-import DateTimePicker, { DateTimePickerEvent, } from "@react-native-community/datetimepicker";
+import DateTimePicker, {
+  DateTimePickerEvent,
+} from "@react-native-community/datetimepicker";
 import { router } from "expo-router";
+import * as SecureStore from 'expo-secure-store';
 import { useEffect, useState } from "react";
 import {
   Alert,
@@ -20,7 +23,7 @@ import {
   View,
 } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
-import CartItemComponent from "./CartItemComponent";
+import CartItem from "./CartItem";
 
 const styles = StyleSheet.create({
   column: {
@@ -30,7 +33,7 @@ const styles = StyleSheet.create({
     flexDirection: "column-reverse",
   },
   footer: {
-    
+    display: "flex",
     flexDirection: "row",
     marginBottom: 50,
   },
@@ -40,12 +43,8 @@ const styles = StyleSheet.create({
     marginLeft: 5,
     padding: 2,
   },
-  cartItemsContainer: {
-    
-    flexDirection: "column",
-  },
   checkoutButton: {
-    
+    display: "flex",
     flexDirection: "column",
     borderColor: "#466E2C",
     borderWidth: 1,
@@ -160,29 +159,36 @@ const styles = StyleSheet.create({
   },
 });
 
-  interface Item {
-    itemID: number;
-    itemName: string;
-    itemImage: string;
-    itemValue: number;
-    itemCount: number;
-  }
+    interface cartRow{
+        key: string;
+        product: {
+            node:{
+                databaseId: number;
+                description: string;
+                id: string;
+                image: {sourceUrl: string};
+                name: string;
+            }
+        };
+        quantity:number;
+        total:string;
+    }
 
 export default function DetailedCart() {
   const dispatch = useDispatch();
-  const cartData = useSelector(getCartData);
+  const loggedInUserEmail = useSelector(selectUserEmail);
+  const loggedInUserName = useSelector(selectUserName);
+  const [cartItems,setCartItems] = useState<[]>([]);
   const [totalValue, setTotalValue] = useState<number>(0.0);
   const [orderSubmission, setOrderSubmission] = useState(false);
-  const customerName = useSelector(selectUserName)?? "";
+  const [customerName, setCustomerName] = useState<string>("");
   const [customerPhone, setCustomerPhone] = useState<string>("");
   const [customerAddress, setCustomerAddress] = useState<string>("");
-  const customerEmail = useSelector(selectUserEmail)?? "";
   const [serveType] = useState<string>("pickUp");
-  //const [serveTime,setServeTime] = useState<string>("");
   const [chosenDate, setDate] = useState(new Date());
   const [show, setShow] = useState(false);
+  const cartCount = useSelector(selectCartCount);
   const [clickable,setClickable] = useState<boolean>(true);
-
   const onDateChange = (event: DateTimePickerEvent, selectedDate?: Date) => {
     setShow(Platform.OS === "ios");
     if (Platform.OS === "android") {
@@ -200,72 +206,240 @@ export default function DetailedCart() {
     }, 100);
   };
 
-const calculateTotal = (data = cartData) => {
-  if (!data) return;
-  const t = data.reduce((sum: number, item: CartItem) => {
-    return sum + item.itemValue * item.itemCount;
-  }, 0);
-  setTotalValue(Math.round(t * 100) / 100);
-};
+  const proceedThisItemRemoval = (itemID: string) => {
+Alert.alert("Remove this item from Cart ?","This cannot be undone.",
+  [
+    {
+      text: "Cancel",
+      style: "cancel",// styled as cancel on iOS
+    },
+    {
+      text: "Remove",
+      style: "destructive",// red on iOS
+      onPress: async() => {
+            const REMOVE_FROM_CART = `
+      mutation RemoveFromCart($input: RemoveItemsFromCartInput!) {
+        removeItemsFromCart(input: $input) {
+          cart {
+            total
+            subtotal
+            contents {
+              nodes {
+                key
+                quantity
+                total
+                product {
+                  node {
+                    id
+                    databaseId
+                    name
+                    image {
+                      sourceUrl
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    `;
 
-  const proceedThisItemRemoval = (itemID: number) => {
-    Alert.alert(
-      "Remove Cart-Item",
-      "Remove this from Cart ?",
-      [
-        {
-          text: "Cancel",
-          style: "cancel", // On iOS, this makes the text bold or distinct
-          onPress: () => console.log("Deletion cancelled"),
+    try {
+      const session = await SecureStore.getItemAsync('woo-session');
+      const response = await fetch(ApiEndPoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(session ? { 'woocommerce-session': `Session ${session}` } : {}),
         },
-        {
-          text: "Delete",
-          style: "destructive", // On iOS, this makes the text red
-          onPress: () => {
-            dispatch(removeFromCart(itemID));
+        body: JSON.stringify({
+          query: REMOVE_FROM_CART,
+          variables: {
+            input: {
+              keys: [itemID], // This mutation expects an array of strings
+            },
           },
-        },
-      ],
-      { cancelable: true }, // Allows tapping outside the box to dismiss (Android)
-    );
+        }),
+      });
+      const result = await response.json();
+      if (result.data?.removeItemsFromCart) {
+        const updatedCart = result.data.removeItemsFromCart.cart;
+        setCartItems(updatedCart.contents.nodes);
+        setTotalValue(updatedCart.total);
+        dispatch(setCartCount(cartCount-1));
+      }
+    } catch (error) {
+      console.error("Failed to remove item:", error);
+    }
+      },
+    },
+  ]
+);
   };
 
-  const sendOrder = async () => {
-    if (!cartData?.length) return;
-    if (customerPhone!==""&&customerAddress!=="") {
-      const response = await fetch(ApiEndPoint+"submitOrder", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        customerName:customerName,
-        customerPhone:customerPhone,
-        customerAddress:customerAddress,
-        customerEmail:customerEmail,
-        encodedData:JSON.stringify(cartData),
-        serveType:serveType,
-        serveTime:chosenDate.toString()
-      }),
-    });
-    const result = await response.json();
-    if (result.result) {
-      Alert.alert(result.message);
-          dispatch(flushCart());
-          router.push("/")
-    } else {
-      Alert.alert("Incorrect Email or Password!");
-    }
+  const sendOrder = async() => {
+    if (customerName!==""&&customerPhone!==""&&customerAddress!=="") {
+      setClickable(false);
+             const sessionToken = await SecureStore.getItemAsync('woo-session');
+        // Map your local cartData to the format WooGraphQL expects (LineItemInput)
+        const CHECKOUT_MUTATION = `
+        mutation Checkout($input: CheckoutInput!) {
+          checkout(input: $input) {
+            order {
+              databaseId
+              total
+              status
+            }
+            result
+          }
+        }
+    `;
+        const mutationVariables = {
+input: {
+    billing: {
+      firstName: customerName || "Guest",
+      lastName: "by "+loggedInUserName, // Some versions require a last name string
+      address1: customerAddress,
+      city: "Toronto",      // Check if these are required in your WC settings
+      country: "CA",         // Use 2-letter ISO code
+      email: loggedInUserEmail,
+      phone: customerPhone,
+    },
+    // 2. Shipping (Even if it's the same as billing, some schemas want it)
+    shipping: {
+      firstName: customerName || "Guest",
+      address1: customerAddress,
+      city: "Toronto",
+      country: "CA",
+    },
+    paymentMethod: "cod", // Ensure this slug matches your WC settings exactly
+    isPaid: false,
+    customerNote: `Type: ${serveType}, Time: ${chosenDate}`
+  }
+        };
+    try {
+        const response = await fetch(ApiEndPoint, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                ...(sessionToken ? { 'woocommerce-session': `Session ${sessionToken}` } : {}),
+            },
+            body: JSON.stringify({
+                query: CHECKOUT_MUTATION,
+                variables: mutationVariables
+            }),
+        });
 
+        const { data, errors } = await response.json();
+
+        if (errors) {
+            console.error(errors);
+            console.log("Checkout Error: " + errors[0].message);
+            return;
+        }
+        alert("Order placed! ID: " + data.checkout.order.databaseId);
+        await SecureStore.deleteItemAsync('woo-session');
+        emptyCart();
+        router.push('/');
+
+    } catch (error) {
+        console.error("Network Error:", error);
+        alert("System Error. Please try again.");
+    }
     }
     else{
-      Alert.alert("Please enter your Phone Number & Address!");
+      Alert.alert("One (or more) Field(s) is/are Empty!");
     }
   };
 
+const emptyCart = async () => {
+  const mutation = `
+    mutation EmptyCart {
+      emptyCart(input: {}) {
+        deletedCart {
+          contents {
+            nodes {
+              key
+            }
+          }
+        }
+      }
+    }
+  `;
+
+  const session = await SecureStore.getItemAsync('woo-session');
+
+  const response = await fetch(ApiEndPoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(session ? { 'woocommerce-session': `Session ${session}` } : {}),
+    },
+    body: JSON.stringify({ query: mutation }),
+  });
+
+  const newSession = response.headers.get('woocommerce-session');
+  if (newSession) {
+    await SecureStore.setItemAsync('woo-session', newSession);
+  }
+
+  const result = await response.json();
+
+  if (result.data?.emptyCart) {
+    dispatch(resetCart());
+  }
+};
+
+    const getCartDataFromWooCommerce = async ()=>{
+        const query = `
+        query GetCart {
+  cart {
+    contents {
+      nodes {
+        key
+        quantity
+        total
+        product {
+          node {
+            id
+            databaseId
+            name
+            description
+            image {
+              sourceUrl
+            }
+          }
+        }
+      }
+    }
+    total
+    subtotal
+  }
+}
+        `;
+  const session = await SecureStore.getItemAsync('woo-session');
+  const response = await fetch(ApiEndPoint,{
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(session ? { 'woocommerce-session': `Session ${session}` } : {}),
+    },
+    body: JSON.stringify({ query }),
+  });
+
+  const newSession = response.headers.get('woocommerce-session');
+  if (newSession) {
+        await SecureStore.setItemAsync('woo-session', newSession);
+  }
+    const result = await response.json();
+        setCartItems(result.data.cart.contents.nodes);
+        setTotalValue(result.data.cart.total);
+    };
+
   useEffect(() => {
-    calculateTotal();
-  }, [cartData]);
+    getCartDataFromWooCommerce();
+  }, []);
 
   return (
     <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled">
@@ -275,29 +449,26 @@ const calculateTotal = (data = cartData) => {
         cardTitleColor="#f3e308ff"
         headerTextFontSize={20}
         marginTop={90}
-        closeCard={()=>router.push("/")}
+        closeCard={() => {Alert.alert("Click Home Icon")}}
       >
-        {Array.isArray(cartData) &&
-          cartData.map((item: Item) => {
-            return (
-              <CartItemComponent
-                key={item.itemID.toString()}
-                itemID={item.itemID}
-                passingCartItemID={() => proceedThisItemRemoval(item.itemID)}
-                itemImage={item.itemImage}
-                itemName={item.itemName}
-                itemValue={item.itemValue}
-                itemCount={item.itemCount}
-              />
-            );
+        {Array.isArray(cartItems) && cartItems.map((item: cartRow) => {
+            return <CartItem 
+                    key={item.key}
+                    passingCartItemID={()=>proceedThisItemRemoval(item.key)}
+                    itemImage={item.product.node.image.sourceUrl}
+                    itemName={item.product.node.name}
+                    itemValue={convertPrice(item.total)/item.quantity}
+                    itemCount={item.quantity}
+                    />
           })}
       </ScrollableCard>
+      
       <View style={styles.totalValueContainer}>
-        <Text style={styles.totalValueStyle}>Total Value: ${totalValue}</Text>
+        <Text style={styles.totalValueStyle}>Total Value: {totalValue}</Text>
       </View>
 
       <View>
-        {cartData?.length > 0 && !orderSubmission ? (
+        {cartItems.length > 0 && !orderSubmission ? (
           <View style={styles.column}>
             <Pressable
               onPress={() => setOrderSubmission(true)}
@@ -315,10 +486,17 @@ const calculateTotal = (data = cartData) => {
           </View>
         ) : null}
       </View>
+
       {orderSubmission ? (
         <View style={styles.column}>
           <View style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>For :{customerName}</Text>
+            <Text style={styles.inputLabel}>Your Name</Text>
+            <TextInput
+              style={styles.inputStyle}
+              onChangeText={(text) => setCustomerName(text)}
+              placeholder="Your Name"
+              placeholderTextColor="#7A7877"
+            />
           </View>
 
           <View style={styles.inputContainer}>
@@ -341,10 +519,6 @@ const calculateTotal = (data = cartData) => {
             />
           </View>
 
-          <View style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>Email:{customerEmail}</Text>
-          </View>
-
           <View style={styles.inputTimeContainer}>
             <Text style={styles.inputLabel}>
               Select Pickup-Time{" "}
@@ -365,32 +539,31 @@ const calculateTotal = (data = cartData) => {
                 mode="time" // This makes it a Time picker instead of Date
                 is24Hour={true}
                 display={Platform.OS === "ios" ? "spinner" : "default"}
-                onChange={onDateChange}
+                onChange={() => onDateChange}
               />
             )}
           </View>
 
           <View style={styles.footer}>
             
-        <Pressable disabled={!clickable} onPress={sendOrder} style={clickable?styles.sendOrderButton:styles.loadingButton}>
-          <Text style={clickable?styles.sendOrderButtonText:styles.loadingButtonText}>
+            <Pressable
+              style={clickable?styles.sendOrderButton:styles.loadingButton}
+              onPress={() => sendOrder()}
+              disabled={!clickable}
+            ><Text style={clickable?styles.sendOrderButtonText:styles.loadingButtonText}>
             {
               clickable?"Send Order":"Loading..."
             }
           </Text>
-        </Pressable>
-
-        <Pressable disabled={!clickable} onPress={() => setOrderSubmission(false)} style={clickable?styles.editCardButton:styles.loadingButton}>
-          <Text style={clickable?styles.editCardButtonText:styles.loadingButtonText}>
-            {
-              clickable?"Edit Cart":"Loading..."
-            }
-          </Text>
-        </Pressable>
-
-
-
+            </Pressable>
+            <Pressable
+              style={styles.editCardButton}
+              onPress={() => setOrderSubmission(false)}
+            >
+              <Text style={styles.editCardButtonText}>Edit Cart</Text>
+            </Pressable>
           </View>
+
         </View>
       ) : null}
     </ScrollView>

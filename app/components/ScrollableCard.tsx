@@ -1,6 +1,3 @@
-import { IconProp } from "@fortawesome/fontawesome-svg-core";
-import { faClose } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 interface cardProps {
@@ -22,7 +19,6 @@ export default function ScrollableCard({
   marginTop,
   closeCard,
 }: cardProps) {
-  
   const styles = StyleSheet.create({
     cardStyle: {
       alignItems: "stretch",
@@ -34,9 +30,10 @@ export default function ScrollableCard({
       marginRight: 5,
     },
     headerStyle: {
+      display: "flex",
       flexDirection: "row",
       justifyContent: "space-between",
-      height: headerTextFontSize * 1.75,
+      height: headerTextFontSize * 1.5,
       backgroundColor: themeColor,
       padding: 2,
     },
@@ -47,17 +44,18 @@ export default function ScrollableCard({
     closeButtonStyle: {
       borderColor: "#F54927",
       backgroundColor: "#F54927",
-      borderRadius: 25,
-      paddingTop: 5,
-      paddingBottom: 5,
-      paddingLeft: 5,
-      paddingRight: 5,
+      borderRadius: 15,
+      paddingTop: 0,
+      paddingBottom: 3,
+      paddingLeft: 3,
+      paddingRight: 3,
     },
     closeButtonTextStyle: {
       color: "#ffffff",
       fontSize: 18,
     },
     bodyStyle: {
+      display: "flex",
       flexDirection: "column",
     },
   });
@@ -70,20 +68,13 @@ export default function ScrollableCard({
     <View style={styles.cardStyle}>
       <View style={styles.headerStyle}>
         <Text style={styles.headerTextStyle}>{cardTitle}</Text>
-        <Pressable onPress={close} style={styles.closeButtonStyle}>
-          <FontAwesomeIcon
-                    icon={faClose as IconProp}
-                    size={20}
-                    color="#f3e308ff"
-                  />
+        <Pressable onPress={() => close()} style={styles.closeButtonStyle}>
+          <Text style={styles.closeButtonTextStyle}>X</Text>
         </Pressable>
       </View>
-      <View style={{ height: 'auto' }}>
+      <View style={{ height: 400 }}>
         <ScrollView style={styles.bodyStyle}>{children}</ScrollView>
       </View>
     </View>
   );
 }
-
-
-          

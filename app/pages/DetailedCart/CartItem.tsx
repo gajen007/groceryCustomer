@@ -1,4 +1,3 @@
-import { ImageBaseURL } from "@/app/globals/ImageBaseURL";
 import { IconProp } from "@fortawesome/fontawesome-svg-core";
 import { faTrash } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
@@ -6,7 +5,7 @@ import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
 const styles = StyleSheet.create({
   removeCartItemContainer: {
-    
+    display: "flex",
     flexDirection: "row-reverse",
     marginLeft: 20,
   },
@@ -19,14 +18,14 @@ const styles = StyleSheet.create({
     margin: 5,
   },
   cartItemRow: {
-    
+    display: "flex",
     flexDirection: "row",
     borderColor: "#466E2C",
     borderWidth: 1,
     marginTop: 2,
   },
   cartItemRowContainer: {
-    
+    display: "flex",
     flexDirection: "row",
     marginRight: 5,
     paddingTop: 20,
@@ -45,15 +44,13 @@ const styles = StyleSheet.create({
 interface CartItemProps {
   passingCartItemID: () => void;
   key:string;
-  itemID:number;
   itemImage: string;
   itemName: string;
   itemValue: number;
   itemCount: number;
 }
 
-export default function CartItemComponent({
-  itemID,
+export default function CartItem({
   itemImage,
   itemName,
   itemValue,
@@ -67,7 +64,7 @@ export default function CartItemComponent({
   return (
     <View style={styles.cartItemRow}>
       <Image
-        source={{ uri: `${ImageBaseURL}${itemImage}` }}
+        source={{ uri: `${itemImage}` }}
         style={styles.img}
       />
 
@@ -85,7 +82,7 @@ export default function CartItemComponent({
       <View style={styles.removeCartItemContainer}>
         <Pressable
           style={styles.removeCartItemButton}
-          onPress={removeItemFromCart}
+          onPress={() => removeItemFromCart()}
         >
           <FontAwesomeIcon
             icon={faTrash as IconProp}

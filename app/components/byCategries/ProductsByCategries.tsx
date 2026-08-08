@@ -1,13 +1,13 @@
 import { ApiEndPoint } from "@/app/globals/ApiEndPoint";
 import { rem } from "@/app/globals/Styles";
-import axios from "axios";
+import { selectCartCount, setCartCount } from "@/app/redux/auth";
+import * as SecureStore from 'expo-secure-store';
 import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
-import ProductOfCategory from "../ProductOfCategory";
+import { StyleSheet, View } from "react-native";
+import { useDispatch, useSelector } from "react-redux";
+import SearchResultGrid from "../../components/search/SearchResultGrid";
 import ScrollableCard from "../ScrollableCard";
-import CategoryGridCustomer from "./CategoryGridCustomer";
-
-const GAP = 10;
+import SlideShow from "./SlideShow";
 
 const styles = StyleSheet.create({
   outer: {
@@ -15,6 +15,18 @@ const styles = StyleSheet.create({
     top: 10,
     display: "flex",
     flexDirection: "column",
+  },
+  column: {
+    flexDirection: "column",
+  },
+  columnReverse: {
+    flexDirection: "column-reverse",
+  },
+  row: {
+    flexDirection: "row",
+  },
+  rowReverse: {
+    flexDirection: "row-reverse",
   },
   exitButtonWithText: {
     height: rem(1.5),
@@ -29,87 +41,184 @@ const styles = StyleSheet.create({
   exitText: {
     color: "#ffffff",
   },
-  scrollContent: {
-    padding: GAP,
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: GAP,
+  categoryGridsContainer: {
+    display: "flex",
+    flexDirection: "row",
+    flexWrap: "wrap",
   },
 });
 
-interface Category {
-  categoryID: string;
-  categoryName: string;
-  imageURL: string;
-  description: string;
-}
-
 interface Product {
-  productID: string;
-  productName: string;
-  unitPrice: string;
-  imageURL: string;
-  categoryName: string;
-  description: string;
+  id:string;
+  databaseId:number;
+  name:string;
+  price:string;
+  image:{
+    sourceUrl:string;
+  };
+  productCategories: {
+    nodes: [
+      {
+        name: string;
+      }
+    ]
+  };
+  description:string;
 }
 
 export default function ProductsByCategries() {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [productsOfClickedCategory, setProductsOfClickedCategory] = useState<Product[]>([]);
-  const [clickedCategoryID, setClickedCategoryID] = useState<string>("");
+  const [categories,setCategories] = useState([]);
+  const [productsOfClickedCategory,setProductsOfClickedCategory] = useState([]);
+  const [clickedCategoryName,setClickedCategoryName] = useState<string>("");
+  const [clickedProductDatabaseId,setClickedProductDatabaseId] = useState<number>(0);
+  const cartCount = useSelector(selectCartCount);
+  const dispatch = useDispatch();
 
-  const getAllCategories = async () => {
-    try {
-      await axios.get(ApiEndPoint + "getAllCategories").then((res) => {
-        setCategories(res.data);
+  const getProductIdWhenClicked = (databaseId:number)=>{
+        setClickedProductDatabaseId(databaseId);
+  };
+
+const getDataFromClickedProduct = async (count:number) => {
+  const ADD_TO_CART = `
+  mutation AddToCart($input: AddToCartInput!) {
+    addToCart(input: $input) {
+      cartItem {
+        key
+        product {
+          node {
+            name
+          }
+        }
+        quantity
+      }
+    }
+  }
+`;
+  try {
+    const variables = {
+        input: {
+          productId: clickedProductDatabaseId,
+          quantity: count,
+        }
+      };
+    const wooSession = await SecureStore.getItemAsync('woo-session');
+      const response = await fetch(ApiEndPoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(wooSession
+          ? { 'woocommerce-session': `Session ${wooSession}` }
+          : {}),
+        },
+        body: JSON.stringify({
+          query: ADD_TO_CART,
+          variables: variables,
+        }),
       });
-    } catch (e: unknown) {
-    if (axios.isAxiosError(e)) {
-      console.error('Status:', e.response?.status);
-      console.error('Raw body:', e.response?.data);  // ← This will show the HTML
-      console.error('Request URL:', e.config?.url);  // ← Confirm the actual URL hit
-    } else if(e instanceof Error) {
-        console.error(e.message);
-    } else {
-        console.error("An unknown error occurred:", e);
+      const session = response.headers.get('woocommerce-session');
+      if (session) {
+        await SecureStore.setItemAsync('woo-session', session);
+        dispatch(setCartCount(cartCount+1));
+      }
+
+  } catch (error) {
+    console.error("Cart Sync Failed:", error);
+  }
+};
+
+  const getAllCategories = async ()=>{
+
+const query = `
+    query GetCategories {
+      productCategories {
+        nodes {
+          id
+          databaseId
+          name
+          description
+          image{
+            sourceUrl
+          }
+        }
       }
     }
+  `;
+
+  const response = await fetch(ApiEndPoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      // If you are using JWT auth, you would add the token here:
+      // 'Authorization': `Bearer ${yourToken}` 
+    },
+    body: JSON.stringify({
+      query: query
+    })    
+  });
+
+  const result = await response.json();
+    setCategories(result.data.productCategories.nodes);
   };
 
-  const getCategoryName = (categoryID: string) => {
-    const filtered = categories.filter(
-      (category) => category["categoryID"] === categoryID,
-    );
-    return filtered[0]["categoryName"];
-  };
+const getProductsOfCategoryIdWhenCategoryClicked = async (categoryName: string) => {
+  setClickedCategoryName(categoryName);
 
-  const getProductsOfCategoryIdWhenCategoryClicked = async (
-    categoryID: string,
-  ) => {
-    setClickedCategoryID(categoryID);
-    try {
-      await axios
-        .get(
-          ApiEndPoint +
-            "getProductsOfCategory?categoryID=" +
-            categoryID,
-        )
-        .then((res) => {
-          setProductsOfClickedCategory(res.data);
-        });
-    } catch (e: unknown) {
-      if (e instanceof Error) {
-        console.error(e.message);
-      } else {
-        console.error("An unknown error occurred:", e);
+  const query = `
+    query GetProducts($category: String) {
+      products(where: { category: $category }) {
+        nodes {
+          id
+          databaseId
+          name
+          description
+          image {
+            sourceUrl
+          }
+          ... on Product {
+            productCategories{
+              nodes {
+              id
+          		name
+        			}
+            }
+      		}
+          ... on VariableProduct {
+            price
+          }
+          ... on SimpleProduct {
+            price
+          }
+        }
       }
     }
-  };
+  `;
+
+  const response = await fetch(ApiEndPoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      query: query,
+      variables: {
+        category: categoryName
+      },
+    }),
+    
+  });
+
+  const result = await response.json();
+
+  if (result.data && result.data.products) {
+    setProductsOfClickedCategory(result.data.products.nodes);
+  }
+  else{
+    console.log(result);
+  }
+};
 
   const cancelProductsSelection = () => {
-    setClickedCategoryID("");
+    setClickedCategoryName("");
     setProductsOfClickedCategory([]);
   };
 
@@ -120,9 +229,14 @@ export default function ProductsByCategries() {
 
   return (
     <View style={styles.outer}>
-      {clickedCategoryID !== "" ? (
+<SlideShow
+  categories={categories}
+  onCategoryPress={getProductsOfCategoryIdWhenCategoryClicked}
+/>
+    {
+      clickedCategoryName!==""?
         <ScrollableCard
-          cardTitle={`${getCategoryName(clickedCategoryID)}`}
+          cardTitle={clickedCategoryName}
           themeColor="#466E2C"
           cardTitleColor="#f3e308ff"
           headerTextFontSize={20}
@@ -132,37 +246,23 @@ export default function ProductsByCategries() {
           {Array.isArray(productsOfClickedCategory) &&
             productsOfClickedCategory.map((product: Product) => {
               return (
-                <ProductOfCategory
-                  key={product.productID}
-                  productID={product.productID}
-                  productName={product.productName}
-                  categoryName={product.categoryName}
-                  imageURL={product.imageURL}
-                  price={product.unitPrice}
-                  description={product.description}
+                <SearchResultGrid
+                passingID={()=>getProductIdWhenClicked(product.databaseId)}
+                passingCount={getDataFromClickedProduct}
+                key={product.databaseId}
+                productID={product.id}
+                databaseId={product.databaseId}
+                productName={product.name}
+                categoryName={product.productCategories.nodes[0].name}
+                imageURL={product.image?.sourceUrl}
+                price={product.price}
+                description={product.description}
                 />
               );
             })}
         </ScrollableCard>
-      ) : 
-          <ScrollView contentContainerStyle={styles.scrollContent}>
-      <View style={styles.grid}>
-        {Array.isArray(categories) &&
-          categories.map((category: Category) => {
-            return (
-              <CategoryGridCustomer
-                key={category.categoryID}
-                passingCategoryID={() => getProductsOfCategoryIdWhenCategoryClicked(category.categoryID)}
-                categoryID={category.categoryID}
-                categoryName={category.categoryName}
-                imageURL={category.imageURL}
-                description={category.description}
-              />
-            );
-          })}
-      </View>
-    </ScrollView>
-      }
+      :null
+    }
     </View>
   );
 }

@@ -1,5 +1,6 @@
-import { login } from "@/app/redux/auth";
+import { login, setAuthToken } from "@/app/redux/auth";
 import { useRouter } from "expo-router";
+import * as SecureStore from 'expo-secure-store';
 import { useState } from "react";
 import {
   Alert,
@@ -15,20 +16,16 @@ import validateEmail from "../globals/ValidateEmail";
 
 const styles = StyleSheet.create({
   container: {
-    
+    display: "flex",
     flexDirection: "column",
     marginRight: 5,
     marginTop: 90,
     paddingTop: 10,
   },
   buttonContainer: {
-    
+    display: "flex",
     flexDirection: "column",
     marginVertical: 10,
-  },
-  signUpLink:{
-    marginVertical: 10,
-    marginLeft: 10,
   },
   inputContainer: {
     marginVertical: 10,
@@ -63,9 +60,9 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   loadingButton:{
-    borderColor: "#8d2005",
+    borderColor: "#4a5881",
     borderWidth: 1,
-    backgroundColor: "#8d2005",
+    backgroundColor: "#4a5881",
     padding: 10,
     borderRadius: 5,
     alignItems: "center",
@@ -74,7 +71,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   loadingButtonText: {
-    color: "rgb(251, 255, 0)",
+    color: "rgb(102, 243, 8)",
     fontSize: 20,
     fontWeight: "bold",
   },
@@ -92,28 +89,58 @@ export default function Page() {
   const router = useRouter();
   const [clickable,setClickable] = useState<boolean>(true);
   
-    const loginForm = async() => {
+  const loginForm = async() => {
     if(userName!==""&&passWord!==""){
       if (validateEmail(userName)) {
             setClickable(false);
-      const response = await fetch(ApiEndPoint+"customerlogin", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        email: userName,
-        pwd: passWord,
-      }),
-    });
-    const result = await response.json();
-    if (result.result) {
-      dispatch(login({ uEmail: userName, uName: result.name }));
-      Alert.alert("Welcome "+result.name);
-      router.push("/");
-    } else {
-      Alert.alert("Incorrect Email or Password!");
-    }
+try {
+  const response = await fetch(ApiEndPoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      query: `
+        mutation Login {
+          login(input: {
+            username: "${userName}",
+            password: "${passWord}"
+          }) {
+            authToken
+            user {
+              id
+              name
+              email
+            }
+          }
+        }
+      `,
+    }),
+  });
+
+  const result = await response.json();
+
+  if (result.errors) {
+    Alert.alert("Login Failed", result.errors[0].message || "Incorrect Email &/or Password!");
+    setClickable(true);
+    return null;
+  }
+
+  const { authToken, user } = result.data.login;
+
+  dispatch(setAuthToken(authToken));
+  await SecureStore.setItemAsync('auth-token', authToken);
+  dispatch(login({
+    uEmail: user.email,
+    uName: user.name,
+  }));
+  Alert.alert("Logged in!");
+  router.push("/");
+
+} catch (error) {
+  console.error("Login error:", error);
+  Alert.alert("Error", "Could not reach the server.");
+  setClickable(true);
+  return null;
+}
   }
   else{
     Alert.alert("Not a valid Email!");
@@ -125,12 +152,6 @@ export default function Page() {
   };
   return (
     <View style={styles.container}>
-      <View style={styles.signUpLink}>
-        <Pressable onPress={() => router.push("/pages/SignUp")} style={styles.loadingButton}>
-          <Text style={styles.loadingButtonText}>New Customer ?</Text>
-        </Pressable>
-      </View>
-
       <View style={styles.inputContainer}>
         <Text style={styles.inputLabel}>Email</Text>
         <TextInput
@@ -152,7 +173,7 @@ export default function Page() {
       </View>
 
       <View style={styles.buttonContainer}>
-        <Pressable disabled={!clickable} onPress={loginForm} style={clickable?styles.loginButton:styles.loadingButton}>
+        <Pressable disabled={!clickable} onPress={() => loginForm()} style={clickable?styles.loginButton:styles.loadingButton}>
           <Text style={clickable?styles.loginButtonText:styles.loadingButtonText}>
             {
               clickable?"Login":"Loading..."

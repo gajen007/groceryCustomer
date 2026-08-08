@@ -1,12 +1,17 @@
-import { logout, selectLoginStatus } from "@/app/redux/auth";
-import { getCartData } from "@/app/redux/cartSlice";
+import { logout, selectCartCount, selectLoginStatus, setCartCount } from "@/app/redux/auth";
 import { IconProp } from "@fortawesome/fontawesome-svg-core";
 import { faHouse, faList, faLock, faLockOpen, faShoppingCart, faUser } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { router } from 'expo-router';
-import React from 'react';
+import * as SecureStore from 'expo-secure-store';
+import React, { useEffect } from 'react';
 import { Alert, Pressable, StyleSheet, TouchableOpacity } from 'react-native';
 import { useDispatch, useSelector } from "react-redux";
+import { ApiEndPoint } from '../globals/ApiEndPoint';
+
+interface floatingButtonProps {
+  targetRoute: string;
+}
 
 const styles = StyleSheet.create({
   outer: {
@@ -39,9 +44,8 @@ const styles = StyleSheet.create({
   },
 });
 
-export default function FloatingButtons(){
-const cartData = useSelector(getCartData);
-const itemsInCart = cartData?.length ?? 0; // Derive directly — no useState, no useEffect needed
+export default function FloatingButtons({targetRoute}:floatingButtonProps){
+  const cartCount = useSelector(selectCartCount);
   const loginStatus = useSelector(selectLoginStatus);
   const dispatch = useDispatch();
 
@@ -50,8 +54,55 @@ const itemsInCart = cartData?.length ?? 0; // Derive directly — no useState, n
     router.push("/");
   };
 
+const setCartItemsCount = async ()=>{
+        const query = `
+        query GetCart {
+  cart {
+    contents {
+      nodes {
+        key
+        quantity
+        total
+        product {
+          node {
+            id
+            databaseId
+            name
+            description
+            image {
+              sourceUrl
+            }
+          }
+        }
+      }
+    }
+    total
+    subtotal
+  }
+}
+        `;
+  const session = await SecureStore.getItemAsync('woo-session');
+
+  const response = await fetch(ApiEndPoint,{
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(session ? { 'woocommerce-session': `Session ${session}` } : {}),
+    },
+    body: JSON.stringify({ query }),
+  });
+
+  // Capture the session token if the server sends a new one
+  const newSession = response.headers.get('woocommerce-session');
+  if (newSession) {
+        await SecureStore.setItemAsync('woo-session', newSession);
+  }
+    const result = await response.json();
+      dispatch(setCartCount(result.data.cart.contents.nodes.length));
+  };
+
   const routeToCart = ()=>{
-    if (itemsInCart>0) {
+    if (cartCount>0) {
       router.push("/pages/DetailedCart");
     }
     else{
@@ -59,17 +110,21 @@ const itemsInCart = cartData?.length ?? 0; // Derive directly — no useState, n
     }
   };
 
+  useEffect(() => {
+    setCartItemsCount();
+  }, []);
+
   return (
     <TouchableOpacity activeOpacity={0.7} style={styles.outer}>
       {
         loginStatus?<>
-<Pressable onPress={routeToCart} style={styles.floatingButton}>
-  <FontAwesomeIcon
-    icon={faShoppingCart as IconProp}
-    size={30}
-    color={itemsInCart > 0 ? "#466E2C" : "#000000"}
-  />
-</Pressable>
+      <Pressable onPress={()=>routeToCart()} style={styles.floatingButton}>
+        <FontAwesomeIcon
+            icon={faShoppingCart as IconProp}
+            size={30}
+            color={cartCount>0?"#466E2C":"#000000"} 
+          />
+      </Pressable>
       <Pressable onPress={()=>{router.push("/pages/MyOrders");}} style={styles.floatingButton}>
         <FontAwesomeIcon
             icon={faList as IconProp}

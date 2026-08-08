@@ -1,19 +1,14 @@
 import ScrollableCard from "@/app/components/ScrollableCard";
 import { ApiEndPoint } from "@/app/globals/ApiEndPoint";
-import { selectLoginStatus } from "@/app/redux/auth";
-import { addToCart } from "@/app/redux/cartSlice";
-import { IconProp } from "@fortawesome/fontawesome-svg-core";
-import { faSearch } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
-import axios from "axios";
-import { router } from "expo-router";
+import * as SecureStore from 'expo-secure-store';
 import { useState } from "react";
-import { Alert, StyleSheet, TextInput, View } from "react-native";
-import { useDispatch, useSelector } from "react-redux";
+import { StyleSheet, TextInput, View } from "react-native";
 import SearchResultGrid from "./SearchResultGrid";
 
 const styles = StyleSheet.create({
   searchProductsComponent: {
+    display: "flex",
+    flexDirection: "column-reverse",
     marginTop: 25,
   },
   row: {
@@ -22,168 +17,207 @@ const styles = StyleSheet.create({
   rowReverse: {
     flexDirection: "row-reverse",
   },
-  searchTextContainer: {
-    position: 'fixed',
-    justifyContent: 'center',
-    top: 5,
-    marginRight: 20,
-  },
-  icon: {
-    position: 'absolute',
-    left: 40,
-    zIndex: 1,
-  },
-  input: {
-    paddingLeft: 35, // make room for the icon
-    borderWidth: 3,
+  inputStyle: {
+    height: 50,
+    fontSize: 20,
+    padding: 5,
+    borderWidth: 1,
     borderColor: "#466E2C",
+    borderRadius: 5,
     color: "#466E2C",
-    borderRadius: 50,
-    padding: 15,
-    height: 75,
-    fontSize: 30,
-    marginLeft: 20,
     marginRight: 2,
   },
+  searchTextContainer: {
+    position: "fixed",
+    top: 5,
+    display: "flex",
+    flexDirection: "row-reverse",
+    marginRight: 20,
+  }
 });
 
 interface Product {
-  productID: string;
-  productName: string;
-  unitPrice: string;
-  imageURL: string;
-  categoryName: string;
-  description: string;
+  id:string;
+  databaseId:number;
+  name:string;
+  price:string;
+  image:{
+    sourceUrl:string;
+  };
+  productCategories: {
+    nodes: [
+      {
+        name: string;
+      }
+    ]
+  };
+  description:string;
 }
 
-interface SearchProductProps {
-  onSearchChange: (isSearching: boolean) => void;
-}
-
-export default function SearchProduct({ onSearchChange }: SearchProductProps) {
-  const loginStatus = useSelector(selectLoginStatus);
-  const dispatch = useDispatch();
+export default function SearchProduct() {
   const [typedText, setTypedText] = useState<string>("");
   const [results, setResults] = useState<Product[]>([]);
-  const [clickedProductID, setClickedProductID] = useState<string>("");
-  const [clickedProductName, setClickedProductName] = useState<string>("");
-  const [clickedProductPrice, setClickedProductPrice] = useState<string>("");
-  const [clickedProductImageURL, setClickedProducImageURL] = useState<string>("");
+  const [clickedProductDatabaseId,setClickedProductDatabaseId] = useState<number>(0);
+  
 
-  const getProductIdWhenClicked = (
-    productID: string,
-    productName: string,
-    productPrice: string,
-    imageURL: string,
-  ) => {
-    setClickedProductID(productID);
-    setClickedProductName(productName);
-    setClickedProductPrice(productPrice);
-    setClickedProducImageURL(imageURL);
+  const getProductIdWhenClicked = (databaseId:number)=>{
+    setClickedProductDatabaseId(databaseId);
   };
 
-  const getDataFromClickedProduct = (count: number) => {
-    if(loginStatus){
-    dispatch(
-      addToCart({
-        itemID: parseInt(clickedProductID),
-        itemName: clickedProductName,
-        itemValue: parseFloat(clickedProductPrice),
-        itemImage: clickedProductImageURL,
-        itemCount: count,
-      }),
-    );
+const getDataFromClickedProduct = async (count:number)=>{
+const ADD_TO_CART = `
+  mutation AddToCart($input: AddToCartInput!) {
+    addToCart(input: $input) {
+      cartItem {
+        key
+        product {
+          node {
+            name
+          }
+        }
+        quantity
+      }
     }
-    else{
-      Alert.alert('Please login!');
-      router.push("/pages/Login");
-    }
-  };
+  }
+`;
+  try {
+    const variables = {
+        input: {
+          productId: clickedProductDatabaseId,
+          quantity: count,
+        }
+      };
+    const wooSession = await SecureStore.getItemAsync('woo-session');
 
-  const searchProductByName = async (typed: string) => {
-    if (typed !== "") {
-      onSearchChange(true);
-      setTypedText(typed);
-      try {
-        await axios
-          .get(ApiEndPoint + "searchProductByName?searchedKey=" + typed)
-          .then((res) => {
-            setResults(res.data);
-          });
-      } catch (e: unknown) {
-        if (e instanceof Error) {
-          console.error(e.message);
-        } else {
-          console.error("An unknown error occurred:", e);
+      const response = await fetch(ApiEndPoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(wooSession
+          ? { 'woocommerce-session': `Session ${wooSession}` }
+          : {}),
+        },
+        body: JSON.stringify({
+          query: ADD_TO_CART,
+          variables: variables,
+        }),
+      });
+      const session = response.headers.get('woocommerce-session');
+      if (session) {
+        await SecureStore.setItemAsync('woo-session', session);
+      }
+
+  } catch (error) {
+    console.error("Cart Sync Failed:", error);
+  }
+    };
+
+const searchProductByName = async (searchedKey:string)=>{
+        if (searchedKey!=="") {
+            setTypedText(searchedKey)
+const query = `
+    query GetProductSuggestions($search: String) {
+      products(where: { search: $search }) {
+        nodes {
+          id
+          databaseId
+          name
+          description
+          image {
+            sourceUrl
+          }
+          ... on Product {
+            productCategories {
+              nodes {
+                id
+                name
+              }
+            }
+          }
+          ... on VariableProduct {
+            price
+          }
+          ... on SimpleProduct {
+            price
+          }
         }
       }
-    } else {
-      setTypedText("");
-      setResults([]);
-      onSearchChange(false);
     }
-  };
+  `;
+
+  const response = await fetch(ApiEndPoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      query: query,
+      variables: {
+        search: searchedKey // Passing the search keyword here
+      },
+    })
+  });
+
+  const result = await response.json();
+
+  if (result.data && result.data.products) {
+    setResults(result.data.products.nodes);
+  } else {
+    console.error("Search Error:", result.errors || result);
+    return [];
+  }
+        }
+        else{
+            setTypedText("");
+            setResults([]);
+        }
+    };
 
   const clearResults = () => {
     setTypedText("");
     setResults([]);
-    router.push("/");
   };
+
+
 
   return (
     <View style={styles.searchProductsComponent}>
-    <View style={styles.searchTextContainer}>
-      {typedText === '' && (
-        <FontAwesomeIcon
-          icon={faSearch as IconProp}
-          style={styles.icon}
-          color="#466E2C"
-          size={30}
+      <View style={styles.searchTextContainer}>
+        <TextInput
+          style={styles.inputStyle}
+          onChangeText={(text) => searchProductByName(text)}
+          placeholder="Search Product Here..."
+          placeholderTextColor="#466E2C"
+          value={typedText}
         />
-      )}
-      <TextInput
-        style={styles.input}
-        value={typedText}
-        onChangeText={(text) => searchProductByName(text)}
-        placeholder=""  // leave blank since icon serves as placeholder
-        placeholderTextColor="#466E2C"
-      />
-    </View>
-    <View>
-      {results.length > 0 && typedText!=="" ?
+      </View>
+      {results.length > 0 ? (
         <ScrollableCard
           cardTitle="Search Results"
           themeColor="#466E2C"
           cardTitleColor="#f3e308ff"
           headerTextFontSize={20}
           marginTop={20}
-          closeCard={clearResults}
+          closeCard={() => clearResults()}
         >
           {Array.isArray(results) &&
             results.map((product: Product) => {
               return (<SearchResultGrid
-                passingID={() =>
-                    getProductIdWhenClicked(
-                      product.productID,
-                      product.productName,
-                      product.unitPrice,
-                      product.imageURL,
-                    )
-                  }
+                passingID={()=>getProductIdWhenClicked(product.databaseId)}
                 passingCount={getDataFromClickedProduct}
-                key={product.productID}
-                productID={product.productID}
-                productName={product.productName}
-                categoryName={product.categoryName}
-                imageURL={product.imageURL}
-                price={product.unitPrice}
+                key={product.databaseId}
+                productID={product.id}
+                databaseId={product.databaseId}
+                productName={product.name}
+                categoryName={product.productCategories.nodes[0].name}
+                imageURL={product.image.sourceUrl}
+                price={product.price}
                 description={product.description}
               />
               );
             })}
         </ScrollableCard>
-       : null}
-    </View>
+      ) : null}
     </View>
   );
 }

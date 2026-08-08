@@ -1,100 +1,108 @@
 import ScrollableCard from "@/app/components/ScrollableCard";
 import { ApiEndPoint } from "@/app/globals/ApiEndPoint";
-import { selectUserEmail } from "@/app/redux/auth";
-import axios from "axios";
-import { router } from "expo-router";
+import { selectAuthToken } from "@/app/redux/auth";
 import { useEffect, useState } from "react";
 import {
-    Alert,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View
+  Alert,
+  ScrollView
 } from "react-native";
 import { useSelector } from "react-redux";
 import OrderRow from "./OrderRow";
 
 interface orderRow {
-  orderID: string;
-  itemsCount: string;
-  orderedDate: string;
-  totalValue: string;
-  arrivedAt: string;
-  status:string;
+  databaseId: number;
+  orderNumber: string;
+  date: string; // GraphQL returns date as string
+  total: string; // WooCommerce returns total as "$120.00" string
+  lineItems: {
+    nodes: {
+      quantity: number;
+      total: string;
+    }[];
+  };
 }
-
-const styles = StyleSheet.create({
-  tableHeader:{
-    flexDirection:'row'
-  },
-  orderedDateStyle:{
-    marginLeft:25,
-    marginTop:5,
-  },
-  totalValueStyle:{
-    marginLeft:30,
-    marginTop:5,
-  },
-  itemsCountStyle:{
-    marginLeft:10,
-    marginTop:5,
-  },
-  arrivedAtStyle:{
-    marginLeft:10,
-    marginTop:5,
-  },
-  statusStyle:{
-    marginLeft:10,
-    marginTop:5,
-  },
-  columnText:{
-    fontSize:15,
-    fontWeight:'bold',
-    color:'#f3e308ff'
-  },
-  filterButtonStyle:{
-    borderRadius:5,
-    padding:5,
-    backgroundColor:'#466E2C'
-  }
-});
-
 
 export default function DetailedCart() {
   const [orders,setOrders] = useState<orderRow[]>([]);
-  const userEmail = useSelector(selectUserEmail)
-  const getMyOrders = async (customerEmail:string) => {
-    try {
-    const res = await axios.get(`${ApiEndPoint}getMyOrders?customerEmail=`+customerEmail, {
-      headers: {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
+  const jwt = useSelector(selectAuthToken);
+
+const getOrdersByJWT = async (JSONWEBTOKEN: string) => {
+
+  const ordersQuery = `
+  query {
+    customer {
+      orders {
+        nodes {
+          databaseId
+          orderNumber
+          status
+          total
+        }
       }
-    });
-    setOrders(await res.data);
-  } catch (e: unknown) {
-    if (axios.isAxiosError(e)) {
-      console.error('Status:', e.response?.status);
-      console.error('Raw body:', e.response?.data);  // ← This will show the HTML
-      console.error('Request URL:', e.config?.url);  // ← Confirm the actual URL hit
-    } else if (e instanceof Error) {
-      console.error(e.message);
-    } else {
-      console.error('An unknown error occurred:', e);
     }
+  }
+`;
+const ordersRes = await fetch(ApiEndPoint, {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${JSONWEBTOKEN}`,
+  },
+  body: JSON.stringify({ query: ordersQuery }),
+});
+const ordersResult = await ordersRes.json();
+console.log("Orders test:", JSON.stringify(ordersResult, null, 2));
+
+const query = `
+  query GetMyOrders {
+    customer {
+      orders {
+        nodes {
+          databaseId
+          orderNumber
+          date
+          total
+          lineItems {
+            nodes {
+              quantity
+              total
+            }
+          }
+        }
+      }
+    }
+  }
+`;
+
+  try {
+    const response = await fetch(ApiEndPoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${JSONWEBTOKEN}`, // 👈 JWT identifies the user
+      },
+      body: JSON.stringify({ query }),
+    });
+
+    const result = await response.json();
+
+    if (result.errors) {
+      console.error("Orders fetch error:", result.errors[0].message);
+      Alert.alert("Error", "Failed to fetch orders.");
+      return;
+    }
+console.log(result.data?.customer?.orders?.nodes);
+setOrders(result.data?.customer?.orders?.nodes ?? []);
+  } catch (error) {
+    console.error("Network error:", error);
+    Alert.alert("Network Error", "Please try again.");
   }
 };
 
 useEffect(() => {
-  if(userEmail!=null){
-    getMyOrders(userEmail);
-  }
-  else{
-    Alert.alert("Please Login!");
-    router.push("/pages/Login");
-  }
-}, []);
+  if (!jwt) return;
+  getOrdersByJWT(jwt);
+}, [jwt]);
 
   return (
     <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled">
@@ -104,28 +112,22 @@ useEffect(() => {
         cardTitleColor="#f3e308ff"
         headerTextFontSize={20}
         marginTop={90}
-        closeCard={() => {router.push("/")}}
+        closeCard={() => {Alert.alert("Dummy")}}
         >
-          <View style={styles.tableHeader}>
-            <View style={styles.orderedDateStyle}><Pressable style={styles.filterButtonStyle} onPress={()=>{Alert.alert("Can be filtered!")}}><Text style={styles.columnText}>Date</Text></Pressable></View>
-            <View style={styles.totalValueStyle}><Pressable style={styles.filterButtonStyle} onPress={()=>{Alert.alert("Can be filtered!")}}><Text style={styles.columnText}>Value</Text></Pressable></View>
-            <View style={styles.itemsCountStyle}><Pressable style={styles.filterButtonStyle} onPress={()=>{Alert.alert("Can be filtered!")}}><Text style={styles.columnText}>#Items</Text></Pressable></View>
-            <View style={styles.arrivedAtStyle}><Pressable style={styles.filterButtonStyle} onPress={()=>{Alert.alert("Can be filtered!")}}><Text style={styles.columnText}>Ordered@</Text></Pressable></View>
-            <View style={styles.statusStyle}><Pressable style={styles.filterButtonStyle} onPress={()=>{Alert.alert("Can be filtered!")}}><Text style={styles.columnText}>Status</Text></Pressable></View>
-          </View>
-{Array.isArray(orders) && orders.map((order: orderRow) => {
+          {
+            Array.isArray(orders) && orders.map((order: orderRow) => {
   return (
     <OrderRow
-      key={order.orderID}
-      orderID={order.orderID}
-      orderedDate={order.orderedDate}
-      totalValue={order.totalValue}
-      itemsCount={order.itemsCount}
-      arrivedAt={order.arrivedAt}
-      status={order.status}
+      key={order.databaseId.toString()}
+      databaseId={order.databaseId}
+      orderedDate={new Date(order.date).toString()}
+      totalValue={parseFloat(order.total.replace(/[^0-9.]/g, ""))}
+      itemsCount={order.lineItems.nodes.length}
     />
   );
-})}
+})
+          }
 </ScrollableCard>
-</ScrollView>);
-}
+    </ScrollView>);
+
+  }

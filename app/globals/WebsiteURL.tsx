@@ -1,0 +1,1 @@
+export const WebsiteURL = "https://grocerystore.kinkiniminkini.com/";
