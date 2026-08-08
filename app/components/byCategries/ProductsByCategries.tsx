@@ -7,7 +7,7 @@ import { StyleSheet, View } from "react-native";
 import { useDispatch } from "react-redux";
 import SearchResultGrid from "../../components/search/SearchResultGrid";
 import ScrollableCard from "../ScrollableCard";
-import CategoryGridCustomer from "./CategoryGridCustomer";
+import SlideShow from "./SlideShow";
 
 const styles = StyleSheet.create({
   outer: {
@@ -157,25 +157,11 @@ export default function ProductsByCategries() {
 
   return (
     <View style={styles.outer}>
-      <View style={styles.categoryGridsContainer}>
-        {Array.isArray(categories) &&
-          categories.map((category: Category) => {
-            return (
-              <CategoryGridCustomer
-                key={category.categoryID}
-                passingCategoryID={() =>
-                  getProductsOfCategoryIdWhenCategoryClicked(
-                    category.categoryID,
-                  )
-                }
-                categoryID={category.categoryID}
-                categoryName={category.categoryName}
-                imageURL={category.imageURL}
-                description={category.description}
-              />
-            );
-          })}
-      </View>
+      <SlideShow
+  categories={categories}
+  onCategoryPress={getProductsOfCategoryIdWhenCategoryClicked}
+/>
+
       {clickedCategoryID !== "" ? (
         <ScrollableCard
           cardTitle={`${getCategoryName(clickedCategoryID)}`}

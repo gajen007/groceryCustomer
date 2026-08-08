@@ -1,4 +1,4 @@
-export const ApiEndPoint = 'https://grocerystore.kinkiniminkini.com/index.php/';
+export const ApiEndPoint = 'http://localhost/groceryStore/index.php/';
 //export const ApiEndPoint = 'http://10.0.0.17/pizzaStoreCodeIgnitorBackend/index.php/';
 
 /*
