@@ -1,13 +1,14 @@
+import { ApiEndPoint } from "@/app/globals/ApiEndPoint";
+import { rem } from "@/app/globals/Styles";
 import { selectLoginStatus } from "@/app/redux/auth";
 import { addToCart } from "@/app/redux/cartSlice";
-import ScrollableCard from "@/components/ScrollableCard";
-import SearchResultGrid from "@/components/search/SearchResultGrid";
-import { ApiEndPoint, rem } from "@/globals";
 import axios from "axios";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
+import ScrollableCard from "../ScrollableCard";
+import SearchResultGrid from "../search/SearchResultGrid";
 import SlideShow from "./SlideShow";
 
 const styles = StyleSheet.create({

@@ -1,7 +1,7 @@
+import ScrollableCard from "@/app/components/ScrollableCard";
+import { ApiEndPoint } from "@/app/globals/ApiEndPoint";
 import { selectLoginStatus } from "@/app/redux/auth";
 import { addToCart } from "@/app/redux/cartSlice";
-import ScrollableCard from "@/components/ScrollableCard";
-import { ApiEndPoint } from "@/globals";
 import { IconProp } from "@fortawesome/fontawesome-svg-core";
 import { faSearch } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";

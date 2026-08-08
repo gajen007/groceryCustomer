@@ -1,17 +1,16 @@
-import ScrollableCard from "@/components/ScrollableCard";
-import { ApiEndPoint } from "@/globals";
+import ScrollableCard from "@/app/components/ScrollableCard";
+import { ApiEndPoint } from "@/app/globals/ApiEndPoint";
 import axios from "axios";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  View
+    ScrollView,
+    StyleSheet,
+    Text
 } from "react-native";
 import OrderedProduct from './OrderedProduct';
 
-interface op{
+interface OrderedProduct{
     productID:string;
     productName:string;
     imageURL:string;
@@ -20,45 +19,19 @@ interface op{
     quantity:string;
 }
 
-interface stage{
-  key:number;
-  status:string;
-}
-
 const styles = StyleSheet.create({
-  circleStyle:{
-    borderWidth:1,
-    borderColor:'#466E2C',
-    borderRadius:'50%',
-    justifyContent: "center",
-    alignItems: "center",
-    width:50,
-    height:50,
-    marginLeft:20,
-    marginBottom:5,
-  },
-  circleText:{
-    fontSize:10,
-  }
-});
 
-//type OrderPickupStatus = 'New' | 'Accepted' | 'Ready' | 'Picked';
-//type OrderDeliveryStatus = 'New' | 'Accepted' | 'Await' | 'Assigned' | 'Dispatched' | 'Delivered';
+});
 
 export default function DetailedCart() {
   const { orderID } = useLocalSearchParams<{ orderID: string }>();
-  const [orderedProducts,setOrderedProducts] = useState<op[]>([]);
+  const [orderedProducts,setOrderedProducts] = useState<OrderedProduct[]>([]);
   const [totalValue,setTotalValue] = useState<string>("");
-  const [serveType,setServeType] = useState<string>("");
   const [orderedDate,setOrderedDate] = useState<string>("");
-  const [deliveredAt,setDeliveredAt] = useState<string>("N/A");
-  const [orderStatus,setOrderStatus] = useState<string>("");
-  const [stagesOfPickup] = useState<stage[]>([{key:1,status:'New'},{key:2,status:'Accepted'},{key:3,status:'Ready'},{key:4,status:'Picked'}]);
-  const [stagesOfDelivery] = useState<stage[]>([{key:1,status:'New'},{key:2,status:'Accepted'},{key:3,status:'Assigned'},{key:4,status:'Dispatched'},{key:5,status:'Delivered'}]);
-
+  
   const getSingleOrder = async (orderID:string) => {
     try {
-    const res = await axios.get(`${ApiEndPoint}getSingleOrderForCustomer?orderID=`+orderID, {
+    const res = await axios.get(`${ApiEndPoint}getSingleOrder?orderID=`+orderID, {
       headers: {
         'Accept': 'application/json',
         'Content-Type': 'application/json',
@@ -67,11 +40,7 @@ export default function DetailedCart() {
     const orderData = await res.data;
     setOrderedDate(orderData.orderedDate);
     setTotalValue(orderData.totalValue);
-    setServeType(orderData.serveType);
     setOrderedProducts(orderData?.listedProducts);
-    setOrderStatus(orderData.status);
-    const assignment = orderData.assignment;
-    setDeliveredAt(assignment?.deliveredOrReturned);
   } catch (e: unknown) {
     if (axios.isAxiosError(e)) {
       console.error('Status:', e.response?.status);
@@ -84,21 +53,6 @@ export default function DetailedCart() {
     }
   }
 };
-
-const fillCircle = (key: number, orderStatus: string): string => {
-  const currentStageKey = stagesOfDelivery.find(
-    (s) => s.status === orderStatus
-  )?.key ?? 0;
-  return key <= currentStageKey ? "#466E2C" : "#f3e308ff";
-};
-
-const circleText = (key: number, orderStatus: string): string => {
-  const currentStageKey = stagesOfDelivery.find(
-    (s) => s.status === orderStatus
-  )?.key ?? 0;
-  return key <= currentStageKey ? "#f3e308ff" : "#466E2C";
-};
-
 useEffect(() => {
   if(orderID!=null){
     getSingleOrder(orderID);
@@ -114,7 +68,7 @@ useEffect(() => {
         marginTop={90}
         closeCard={() => {router.push("/pages/MyOrders")}}
         >
-              {Array.isArray(orderedProducts) && orderedProducts.map((orderedProduct: op) => {
+              {Array.isArray(orderedProducts) && orderedProducts.map((orderedProduct: OrderedProduct) => {
       return (
         <OrderedProduct
           key={orderedProduct.productID}
@@ -126,38 +80,8 @@ useEffect(() => {
         />
       );
     })}
-    <View style={{flexDirection:'row'}}>
-      <Text style={{marginTop:10,marginLeft:10,fontWeight:'bold',fontSize:15, color:'#466E2C'}}>Total Value: ${totalValue}</Text>
-      <Text style={{marginTop:10,marginLeft:10,fontWeight:'bold',fontSize:15, color:'#466E2C'}}>
-        {orderStatus==="New"?"Pending":
-        orderStatus==="Accepted"?"Preparing...":
-        orderStatus==="Ready"?"Ready!":
-        orderStatus==="Picked"?"Picked":
-        orderStatus==="Assigned"?"Driver has been assigned":
-        orderStatus==="Dispatched"?"Order Dispatched":
-        orderStatus==="Delivered"?"Delivered at "+deliveredAt:null
-        }
-      </Text>
-    </View>
-    {
-      serveType==="delivery"?
-      <View style={{marginTop:5,flexDirection:'row'}}>
-        {
-          Array.isArray(stagesOfDelivery)&&stagesOfDelivery.map((s:stage)=>{
-            return <View key={s.key} style={[styles.circleStyle,{backgroundColor:fillCircle(s.key, orderStatus)}]}><Text style={[styles.circleText,{color:circleText(s.key, orderStatus)}]}>{s.status}</Text></View>
-          })
-        }
-      </View>:
-      <View style={{marginTop:5,flexDirection:'row'}}>
-        {
-          Array.isArray(stagesOfPickup)&&stagesOfPickup.map((s:stage)=>{
-            return <View key={s.key} style={[styles.circleStyle,{backgroundColor:fillCircle(s.key, orderStatus)}]}><Text>X</Text></View>
-          })
-        }
-      </View>
-    }
 </ScrollableCard>
-
+<Text style={{marginTop:10,marginLeft:10,fontWeight:'bold',fontSize:15}}>Total Value: ${totalValue}</Text>
 </ScrollView>
       
 );

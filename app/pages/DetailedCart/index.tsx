@@ -1,7 +1,7 @@
+import ScrollableCard from "@/app/components/ScrollableCard";
+import { ApiEndPoint } from "@/app/globals/ApiEndPoint";
 import { selectUserEmail, selectUserName } from "@/app/redux/auth";
-import { flushCart, getCartData, removeFromCart } from "@/app/redux/cartSlice";
-import ScrollableCard from "@/components/ScrollableCard";
-import { ApiEndPoint, CartItem } from "@/globals";
+import { CartItem, flushCart, getCartData, removeFromCart } from "@/app/redux/cartSlice";
 import { IconProp } from "@fortawesome/fontawesome-svg-core";
 import { faShoppingCart } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
@@ -30,6 +30,7 @@ const styles = StyleSheet.create({
     flexDirection: "column-reverse",
   },
   footer: {
+    
     flexDirection: "row",
     marginBottom: 50,
   },
@@ -40,9 +41,11 @@ const styles = StyleSheet.create({
     padding: 2,
   },
   cartItemsContainer: {
+    
     flexDirection: "column",
   },
   checkoutButton: {
+    
     flexDirection: "column",
     borderColor: "#466E2C",
     borderWidth: 1,
@@ -155,21 +158,15 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: "bold",
   },
-  modeButtonContainer:{
-    flexDirection:'row',
-    marginVertical: 7,
-    marginLeft: 5,
-    marginRight: 10,
-  },
-  modeButton:{
-    margin:5,
-    padding:7,
-    borderRadius: 2.5,
-  },
-  modeText:{
-    fontSize: 15,
-  },
 });
+
+  interface Item {
+    itemID: number;
+    itemName: string;
+    itemImage: string;
+    itemValue: number;
+    itemCount: number;
+  }
 
 export default function DetailedCart() {
   const dispatch = useDispatch();
@@ -180,7 +177,8 @@ export default function DetailedCart() {
   const [customerPhone, setCustomerPhone] = useState<string>("");
   const [customerAddress, setCustomerAddress] = useState<string>("");
   const customerEmail = useSelector(selectUserEmail)?? "";
-  const [serveType,setServeType] = useState<string>("pickUp");
+  const [serveType] = useState<string>("pickUp");
+  //const [serveTime,setServeTime] = useState<string>("");
   const [chosenDate, setDate] = useState(new Date());
   const [show, setShow] = useState(false);
   const [clickable,setClickable] = useState<boolean>(true);
@@ -234,13 +232,7 @@ const calculateTotal = (data = cartData) => {
 
   const sendOrder = async () => {
     if (!cartData?.length) return;
-    if (customerPhone!=="") {
-      if (serveType==="delivery"&&customerAddress==="") {
-        Alert.alert("Address is required for Delivery!");
-        console.log("Address is required for Delivery!");
-      }
-      else{
-        setClickable(false);
+    if (customerPhone!==""&&customerAddress!=="") {
       const response = await fetch(ApiEndPoint+"submitOrder", {
       method: "POST",
       headers: {
@@ -257,19 +249,17 @@ const calculateTotal = (data = cartData) => {
       }),
     });
     const result = await response.json();
-    console.log(result);
-    Alert.alert(result.message);
     if (result.result) {
+      Alert.alert(result.message);
           dispatch(flushCart());
           router.push("/")
     } else {
-      Alert.alert("Unable to send this Order!");
-      console.log(result.error);
+      Alert.alert("Incorrect Email or Password!");
     }
-      }
+
     }
     else{
-      Alert.alert("Phone Number is required!");
+      Alert.alert("Please enter your Phone Number & Address!");
     }
   };
 
@@ -288,7 +278,7 @@ const calculateTotal = (data = cartData) => {
         closeCard={()=>router.push("/")}
       >
         {Array.isArray(cartData) &&
-          cartData.map((item: CartItem) => {
+          cartData.map((item: Item) => {
             return (
               <CartItemComponent
                 key={item.itemID.toString()}
@@ -341,32 +331,20 @@ const calculateTotal = (data = cartData) => {
             />
           </View>
 
-
-
-          <View style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>Email:{customerEmail}</Text>
-          </View>
-          <View style={styles.modeButtonContainer}>
-            <Text style={styles.inputLabel}>Mode</Text>
-          <Pressable style={[styles.modeButton, { backgroundColor: serveType === "delivery" ? '#466E2C' : '#4a5881' }]} disabled={serveType==="pickUp"} onPress={()=>setServeType("pickUp")}>
-            <Text style={[styles.modeText,{color: serveType === "pickUp" ? '#f3e308ff' : '#ffffff'}]}>PickUp</Text>
-          </Pressable>
-          <Pressable style={[styles.modeButton, { backgroundColor: serveType === "pickUp" ? '#466E2C' : '#4a5881' }]} disabled={serveType==="delivery"} onPress={()=>setServeType("delivery")}>
-            <Text style={[styles.modeText,{color: serveType === "delivery" ? '#f3e308ff' : '#ffffff'}]}>Delivery</Text>
-          </Pressable>
-          </View>
-{
-  serveType==="delivery"&&
           <View style={styles.inputContainer}>
             <Text style={styles.inputLabel}>Address</Text>
             <TextInput
               style={styles.inputStyle}
               onChangeText={(text) => setCustomerAddress(text)}
-              placeholder="Address for Delivery"
+              placeholder="Address (if Delivery)"
               placeholderTextColor="#7A7877"
             />
           </View>
-}
+
+          <View style={styles.inputContainer}>
+            <Text style={styles.inputLabel}>Email:{customerEmail}</Text>
+          </View>
+
           <View style={styles.inputTimeContainer}>
             <Text style={styles.inputLabel}>
               Select Pickup-Time{" "}

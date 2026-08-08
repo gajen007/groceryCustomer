@@ -1,5 +1,4 @@
 import { login } from "@/app/redux/auth";
-import { validateEmail, ApiEndPoint } from "@/globals";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
@@ -11,6 +10,8 @@ import {
   View,
 } from "react-native";
 import { useDispatch } from "react-redux";
+import { ApiEndPoint } from "../globals/ApiEndPoint";
+import validateEmail from "../globals/ValidateEmail";
 
 const styles = StyleSheet.create({
   container: {

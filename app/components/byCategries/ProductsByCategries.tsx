@@ -1,9 +1,10 @@
-import ProductOfCategory from "@/components/ProductOfCategory";
-import ScrollableCard from "@/components/ScrollableCard";
-import { ApiEndPoint, rem } from "@/globals";
+import { ApiEndPoint } from "@/app/globals/ApiEndPoint";
+import { rem } from "@/app/globals/Styles";
 import axios from "axios";
 import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
+import ProductOfCategory from "../ProductOfCategory";
+import ScrollableCard from "../ScrollableCard";
 import CategoryGridCustomer from "./CategoryGridCustomer";
 
 const GAP = 10;

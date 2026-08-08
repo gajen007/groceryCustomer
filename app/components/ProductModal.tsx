@@ -1,8 +1,6 @@
+import Card from "@/app/components/Card";
 import { selectLoginStatus } from "@/app/redux/auth";
 import { addToCart } from "@/app/redux/cartSlice";
-import { getCurrentProduct, ProductModalClose } from "@/app/redux/ProductSlice";
-import Card from "@/components/Card";
-import { ImageBaseURL, rem } from "@/globals";
 import { IconProp } from "@fortawesome/fontawesome-svg-core";
 import { faShoppingCart } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
@@ -10,6 +8,9 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
+import { ImageBaseURL } from "../globals/ImageBaseURL";
+import { rem } from "../globals/Styles";
+import { getCurrentProduct, ProductModalClose } from "../redux/ProductSlice";
 
 const styles = StyleSheet.create({
   row: {
@@ -25,9 +26,9 @@ const styles = StyleSheet.create({
     fontSize: 20,
     padding: 5,
     borderWidth: 1,
-    borderColor: "#466E2C",
+    borderColor: "#f3e308ff",
     borderRadius: 5,
-    color: "#466E2C",
+    color: "#f3e308ff",
   },
     img: {
     width: 200,
@@ -51,7 +52,7 @@ const styles = StyleSheet.create({
   unitPriceStyle:{
     fontWeight:'bold',
     fontSize:20,
-    color:'#466E2C'
+    color:'#f3e308ff'
   }
 });
 

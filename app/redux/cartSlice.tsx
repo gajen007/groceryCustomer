@@ -1,6 +1,12 @@
-import { CartItem } from '@/globals';
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 
+export interface CartItem {
+  itemID: number;
+  itemCount: number;
+  itemName:string|undefined;
+  itemValue:number;
+  itemImage:string|undefined;
+}
 
 interface CartState {
   value: CartItem[];

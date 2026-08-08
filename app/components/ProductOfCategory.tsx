@@ -1,17 +1,16 @@
-import { add } from "@/app/redux/ProductSlice";
-import { ImageBaseURL, rem } from "@/globals";
+import { ImageBaseURL } from "@/app/globals/ImageBaseURL";
+import { rem } from "@/app/globals/Styles";
 import {
-    Image,
-    Pressable,
-    StyleSheet,
-    Text,
-    View,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 import { useDispatch } from "react-redux";
+import { add } from "../redux/ProductSlice";
 
-interface SearchResultGridProps {
-  passingID: ()=> void;
-  passingCount: (count: number)=> void;
+interface ProductOfCategoryProps {
   productID: string;
   productName: string;
   description: string;
@@ -22,7 +21,6 @@ interface SearchResultGridProps {
 
 const styles = StyleSheet.create({
   productRow: {
-    
     flexDirection: "row",
     borderColor: "#466E2C",
     borderWidth: rem(0.05),
@@ -48,31 +46,6 @@ const styles = StyleSheet.create({
     borderWidth: rem(0.1),
     borderColor: "#466E2C",
     margin: 2,
-  },
-  numericInputStyle: {
-    height: 50,
-    width: 50,
-    fontSize: 20,
-    padding: 5,
-    marginLeft: 10,
-    marginRight: 12,
-    borderWidth: 1,
-    borderColor: "#466E2C",
-    borderRadius: 5,
-    color: "#466E2C",
-  },
-  buttonStyle: {
-    backgroundColor: "#466E2C",
-    borderWidth: 1,
-    padding: 5,
-    margin: 5,
-    borderColor: "#466E2C",
-    borderRadius: 5,
-  },
-  buttonTextStyle: {
-    fontSize: 20,
-    fontWeight: "bold",
-    color: "#f3e308ff",
   },
   imageContainer: {
     
@@ -103,19 +76,14 @@ const styles = StyleSheet.create({
   },
 });
 
-export default function SearchResultGrid({
+export default function ProductOfCategory({
   productID,
   productName,
-  description,
   categoryName,
   imageURL,
   price,
-  passingID,
-  passingCount,
-}: SearchResultGridProps) {
+}: ProductOfCategoryProps) {
     const dispatch = useDispatch();
-
-
   const productClicked = () => {
     dispatch(add({
       productID: parseInt(productID),
@@ -124,10 +92,7 @@ export default function SearchResultGrid({
       productImage: imageURL,
     }));
   };
-
-
   return (
-    <View style={{ flex: 1 }}>
       <Pressable onPress={productClicked}>
         <View style={styles.productRow}>
           <View style={styles.imageContainer}>
@@ -145,9 +110,5 @@ export default function SearchResultGrid({
           </View>
         </View>
       </Pressable>
-    </View>
   );
 }
-
-    
-

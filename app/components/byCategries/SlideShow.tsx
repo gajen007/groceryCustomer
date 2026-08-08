@@ -1,13 +1,13 @@
-import { ImageBaseURL } from "@/globals";
+import { ImageBaseURL } from "@/app/globals/ImageBaseURL";
 import React, { useEffect, useRef, useState } from "react";
 import {
-    Dimensions,
-    FlatList,
-    Image,
-    Pressable,
-    StyleSheet,
-    Text,
-    View,
+  Dimensions,
+  FlatList,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");

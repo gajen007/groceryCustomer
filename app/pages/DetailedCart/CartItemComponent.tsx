@@ -1,4 +1,4 @@
-import { ImageBaseURL } from "@/globals";
+import { ImageBaseURL } from "@/app/globals/ImageBaseURL";
 import { IconProp } from "@fortawesome/fontawesome-svg-core";
 import { faTrash } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
@@ -46,8 +46,8 @@ interface CartItemProps {
   passingCartItemID: () => void;
   key:string;
   itemID:number;
-  itemImage: string|undefined;
-  itemName: string|undefined;
+  itemImage: string;
+  itemName: string;
   itemValue: number;
   itemCount: number;
 }

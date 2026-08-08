@@ -1,7 +1,7 @@
-import ProductsByCategries from "@/components/byCategries/ProductsByCategries";
-import SearchProduct from "@/components/search/SearchProduct";
+import ProductsByCategries from "@/app/components/byCategries/ProductsByCategries";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
+import SearchProduct from "../app/components/search/SearchProduct";
 
 const styles = StyleSheet.create({
   indexViewStyle: {

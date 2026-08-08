@@ -1,4 +1,4 @@
-import { ImageBaseURL } from "@/globals";
+import { ImageBaseURL } from "@/app/globals/ImageBaseURL";
 import { Image, Pressable, StyleSheet, Text } from "react-native";
 
 // Standardize base size on a 375pt wide screen (iPhone X/11/12 mini)

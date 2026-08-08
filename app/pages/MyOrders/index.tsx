@@ -1,16 +1,16 @@
+import ScrollableCard from "@/app/components/ScrollableCard";
+import { ApiEndPoint } from "@/app/globals/ApiEndPoint";
 import { selectUserEmail } from "@/app/redux/auth";
-import ScrollableCard from "@/components/ScrollableCard";
-import { ApiEndPoint } from "@/globals";
 import axios from "axios";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-  Alert,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View
+    Alert,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    View
 } from "react-native";
 import { useSelector } from "react-redux";
 import OrderRow from "./OrderRow";
@@ -29,27 +29,22 @@ const styles = StyleSheet.create({
     flexDirection:'row'
   },
   orderedDateStyle:{
-    flex:1,
     marginLeft:25,
     marginTop:5,
   },
   totalValueStyle:{
-    flex:1,
     marginLeft:30,
     marginTop:5,
   },
   itemsCountStyle:{
-    flex:1,
     marginLeft:10,
     marginTop:5,
   },
   arrivedAtStyle:{
-    flex:1,
     marginLeft:10,
     marginTop:5,
   },
   statusStyle:{
-    flex:1,
     marginLeft:10,
     marginTop:5,
   },
@@ -60,9 +55,7 @@ const styles = StyleSheet.create({
   },
   filterButtonStyle:{
     borderRadius:5,
-    paddingLeft:10,
-    paddingTop:5,
-    paddingBottom:5,
+    padding:5,
     backgroundColor:'#466E2C'
   }
 });
@@ -117,7 +110,7 @@ useEffect(() => {
             <View style={styles.orderedDateStyle}><Pressable style={styles.filterButtonStyle} onPress={()=>{Alert.alert("Can be filtered!")}}><Text style={styles.columnText}>Date</Text></Pressable></View>
             <View style={styles.totalValueStyle}><Pressable style={styles.filterButtonStyle} onPress={()=>{Alert.alert("Can be filtered!")}}><Text style={styles.columnText}>Value</Text></Pressable></View>
             <View style={styles.itemsCountStyle}><Pressable style={styles.filterButtonStyle} onPress={()=>{Alert.alert("Can be filtered!")}}><Text style={styles.columnText}>#Items</Text></Pressable></View>
-            <View style={styles.arrivedAtStyle}><Pressable style={styles.filterButtonStyle} onPress={()=>{Alert.alert("Can be filtered!")}}><Text style={styles.columnText}>Time</Text></Pressable></View>
+            <View style={styles.arrivedAtStyle}><Pressable style={styles.filterButtonStyle} onPress={()=>{Alert.alert("Can be filtered!")}}><Text style={styles.columnText}>Ordered@</Text></Pressable></View>
             <View style={styles.statusStyle}><Pressable style={styles.filterButtonStyle} onPress={()=>{Alert.alert("Can be filtered!")}}><Text style={styles.columnText}>Status</Text></Pressable></View>
           </View>
 {Array.isArray(orders) && orders.map((order: orderRow) => {

@@ -1,12 +1,12 @@
 import { getCurrentProduct } from "@/app/redux/ProductSlice";
-import FloatingButtons from "@/components/FloatingButtons";
-import ProductModal from "@/components/ProductModal";
 import { Stack } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import "react-native-reanimated";
 import { Provider, useSelector } from "react-redux";
 import { persistStore } from "redux-persist";
 import { PersistGate } from "redux-persist/integration/react";
+import FloatingButtons from "./components/FloatingButtons";
+import ProductModal from "./components/ProductModal";
 import { store } from "./redux/store";
 
 const styles = StyleSheet.create({

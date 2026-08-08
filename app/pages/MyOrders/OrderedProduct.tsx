@@ -1,4 +1,4 @@
-import { ImageBaseURL } from "@/globals";
+import { ImageBaseURL } from "@/app/globals/ImageBaseURL";
 import { Image, StyleSheet, Text, View } from "react-native";
 
 const styles = StyleSheet.create({

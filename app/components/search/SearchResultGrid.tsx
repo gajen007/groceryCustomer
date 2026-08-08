@@ -1,5 +1,6 @@
+import { ImageBaseURL } from "@/app/globals/ImageBaseURL";
+import { rem } from "@/app/globals/Styles";
 import { add } from "@/app/redux/ProductSlice";
-import { ImageBaseURL, rem } from "@/globals";
 import {
   Image,
   Pressable,
@@ -9,7 +10,9 @@ import {
 } from "react-native";
 import { useDispatch } from "react-redux";
 
-interface ProductOfCategoryProps {
+interface SearchResultGridProps {
+  passingID: ()=> void;
+  passingCount: (count: number)=> void;
   productID: string;
   productName: string;
   description: string;
@@ -20,6 +23,7 @@ interface ProductOfCategoryProps {
 
 const styles = StyleSheet.create({
   productRow: {
+    
     flexDirection: "row",
     borderColor: "#466E2C",
     borderWidth: rem(0.05),
@@ -45,6 +49,31 @@ const styles = StyleSheet.create({
     borderWidth: rem(0.1),
     borderColor: "#466E2C",
     margin: 2,
+  },
+  numericInputStyle: {
+    height: 50,
+    width: 50,
+    fontSize: 20,
+    padding: 5,
+    marginLeft: 10,
+    marginRight: 12,
+    borderWidth: 1,
+    borderColor: "#466E2C",
+    borderRadius: 5,
+    color: "#466E2C",
+  },
+  buttonStyle: {
+    backgroundColor: "#466E2C",
+    borderWidth: 1,
+    padding: 5,
+    margin: 5,
+    borderColor: "#466E2C",
+    borderRadius: 5,
+  },
+  buttonTextStyle: {
+    fontSize: 20,
+    fontWeight: "bold",
+    color: "#f3e308ff",
   },
   imageContainer: {
     
@@ -75,14 +104,19 @@ const styles = StyleSheet.create({
   },
 });
 
-export default function ProductOfCategory({
+export default function SearchResultGrid({
   productID,
   productName,
+  description,
   categoryName,
   imageURL,
   price,
-}: ProductOfCategoryProps) {
+  passingID,
+  passingCount,
+}: SearchResultGridProps) {
     const dispatch = useDispatch();
+
+
   const productClicked = () => {
     dispatch(add({
       productID: parseInt(productID),
@@ -91,7 +125,10 @@ export default function ProductOfCategory({
       productImage: imageURL,
     }));
   };
+
+
   return (
+    <View style={{ flex: 1 }}>
       <Pressable onPress={productClicked}>
         <View style={styles.productRow}>
           <View style={styles.imageContainer}>
@@ -109,5 +146,9 @@ export default function ProductOfCategory({
           </View>
         </View>
       </Pressable>
+    </View>
   );
 }
+
+    
+

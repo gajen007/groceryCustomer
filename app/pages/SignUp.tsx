@@ -1,4 +1,3 @@
-import { validateEmail, ApiEndPoint } from "@/globals";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
@@ -9,6 +8,8 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { ApiEndPoint } from "../globals/ApiEndPoint";
+import validateEmail from "../globals/ValidateEmail";
 const styles = StyleSheet.create({
   container: {
     

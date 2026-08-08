@@ -1,6 +1,3 @@
-import { IconProp } from "@fortawesome/fontawesome-svg-core";
-import { faCar, faCheck, faClock, faHouse, faSadCry, faSmile, faStar, faThumbsUp, faTimes, faPersonRunning } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -10,7 +7,6 @@ const styles = StyleSheet.create({
     marginLeft:5,
     marginRight:5,
     marginTop: 15,
-    padding:5,
     marginBottom: 15,
     borderWidth:2,
     borderColor:'#466E2C'
@@ -35,12 +31,14 @@ const styles = StyleSheet.create({
     flexDirection:'row',
   },
   arrivedAtStyle:{
+    marginLeft:15,
     flex:1,
     flexDirection:'row',
   },
   statusStyle:{
     marginLeft:10,
-    flexDirection:'row-reverse',
+    flex:1,
+    flexDirection:'row',
   },
 });
 
@@ -62,8 +60,6 @@ export default function OrderRow({
   status
 }: OrderRowProps) {
 
-
-
   return (<Pressable 
     style={styles.orderRowContainer}
     onPress={() => {
@@ -74,23 +70,7 @@ export default function OrderRow({
       <View style={styles.totalValueStyle}><Text style={styles.cellText}>{totalValue}</Text></View>
       <View style={styles.itemsCountStyle}><Text style={styles.cellText}>{itemsCount}</Text></View>
       <View style={styles.arrivedAtStyle}><Text style={styles.cellText}>{arrivedAt}</Text></View>
-      <View style={styles.statusStyle}><Text style={styles.cellText}>
-            <FontAwesomeIcon
-              icon={
-                status==="New"?faStar as IconProp:
-                status==="Accepted"?faCheck as IconProp:
-                status==="Assigned"?faClock as IconProp:
-                status==="Await"?faPersonRunning as IconProp:
-                status==="Dispatched"?faCar as IconProp:
-                status==="Ready"?faThumbsUp as IconProp:
-                status==="Picked"?faSmile as IconProp:
-                status==="Delivered"?faHouse as IconProp:
-                status==="Returned"?faSadCry as IconProp:
-                faTimes as IconProp }
-              size={15}
-              color="#466E2C"
-            />
-      </Text></View>
+      <View style={styles.statusStyle}><Text style={styles.cellText}>{status}</Text></View>
     </Pressable>
   );
 }
